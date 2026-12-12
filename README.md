@@ -4,11 +4,15 @@
 
 ![干船坞实机画面](assets/game.png)
 
+## 1.1 画风
+
+默认使用「经典地牢」原创图集，包含灰砖、暗石地面、披风剑士、彩色史莱姆、骷髅、法师等，兼容 1.0 存档。标题页的「声音与设置」和游戏内的「设置」可以切换到「夜港」。图鉴和日志会随之变化，攻略和原始回放以夜港名称为准。
+
 ## 开始游戏
 
 下载仓库并解压，双击 [dist/index.html](dist/index.html)。网页已包含图集、地图、声音和游戏代码，在 Edge 或 Chrome 中无需服务器即可离线游玩。GitHub 文件预览页只显示源码。
 
-Windows 也可单独下载 [Tidebell.exe](dist/Tidebell.exe)。这个未签名的 .NET Framework 启动器会把内嵌网页释放到本机 LocalAppData 下的 Tidebell/1.0 目录，并调用默认浏览器。可以只使用 HTML 版。
+Windows 也可单独下载 [Tidebell.exe](dist/Tidebell.exe)。这个未签名的 .NET Framework 启动器会把内嵌网页释放到本机 LocalAppData 下的 Tidebell/1.1 目录，并调用默认浏览器。可以只使用 HTML 版。
 
 存档属于当前浏览器和本地文件所在位置。换电脑、移动网页、更换启动方式、清除浏览器数据前，请先在「存档」中导出 JSON。自动档和两个决策备份之外，还有 10 个手动档和快存档。
 
@@ -44,7 +48,7 @@ npm run replay
 npm run report
 ```
 
-图形回归另需本机 Edge 与 Playwright Core。首次准备测试环境时运行 npm ci，再运行 npm run ui。可通过 BROWSER 环境变量选择其他已安装的 Chromium 通道。资产已提交，需要重新绘图时使用 Python 3、Pillow 和 python tools/art.py。
+图形回归另需本机 Edge 与 Playwright Core。首次准备测试环境时运行 npm ci，再运行 npm run ui。可通过 BROWSER 环境变量选择其他已安装的 Chromium 通道。资产已提交，需要重新绘图时使用 Python 3、Pillow ，依次执行 python tools/art.py 和 python tools/classic.py。
 
 Windows 下可在构建网页后用 PowerShell 运行 ./tools/windows.ps1 编译启动器并校验资源。编译依赖系统 .NET Framework 4.x 的 csc.exe。
 

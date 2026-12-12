@@ -4,6 +4,8 @@
 
 |路径|内容与制作|
 |---|---|
+|tools/classic.py、assets/classic.png、assets/classic-motion.png、assets/classic.ico|1.1 默认的经典地牢图集、敌人第二帧、剑士图标。原创绘制，复用 atlas.json 坐标，不含原版魔塔贴图|
+|data/classic-names.json|经典画风显示名，按章与敌人编号索引|
 |tools/art.py|手绘索引像素模板、调色板、描边、姿态帧、砌石与港景绘制源。固定随机种子只用于装饰细节|
 |assets/atlas.png、assets/atlas.json|32 像素格图集与像素坐标。包含 76 个敌人条目、9 个 NPC、四向各 3 帧主角，地面、墙、门、道具及界面图标。部分敌人共用基础轮廓，按章节变化冠饰与配色|
 |assets/harbor.png、assets/bell.ico|480 × 270 标题背景、启动器图标|

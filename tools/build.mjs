@@ -5,11 +5,17 @@ const read = (p) => fs.readFileSync(p, 'utf8');
 const url = (p) => 'data:image/png;base64,' + fs.readFileSync('assets/' + p + '.png').toString('base64');
 const css = read('src/style.css').replace('SKY', url('harbor'));
 const head =
-  'const db=' +
+  'const vintageNames=' +
+  read('data/classic-names.json') +
+  ',db=' +
   JSON.stringify(data) +
   ',coords=' +
   read('assets/atlas.json') +
   ',atlasURL="' +
+  url('classic') +
+  '", poseURL="' +
+  url('classic-motion') +
+  '", harborURL="' +
   url('atlas') +
   '",score=' +
   read('assets/music.json') +

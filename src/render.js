@@ -1,10 +1,28 @@
 const sheet = new Image(),
   icons = {};
 const $ = (id) => document.getElementById(id);
+const harbor = new Image(),
+  pose = new Image();
+let classic = true;
+harbor.src = harborURL;
+pose.src = poseURL;
 sheet.src = atlasURL;
-function sprite(ctx, k, x, y, size = 64, h = size) {
+const labels = new Map(Object.entries(vintageNames).map(([key, name]) => [db.foes[key].name, name]));
+function skinText(text) {
+  if (!classic) return text;
+  const split = text.indexOf(' −');
+  const name = split < 0 ? text : text.slice(0, split);
+  return labels.has(name) ? labels.get(name) + text.slice(name.length) : text;
+}
+function setStyle(value) {
+  classic = value;
+  document.body.classList.toggle('classic', classic);
+  for (const key of Object.keys(icons)) delete icons[key];
+}
+function sprite(ctx, k, x, y, size = 64, h = size, alternate = false) {
   const [sx, sy] = coords[k];
-  ctx.drawImage(sheet, sx, sy, 32, 32, x, y, size, h);
+  const layer = classic ? (alternate && pose.naturalWidth ? pose : sheet) : harbor;
+  ctx.drawImage(layer, sx, sy, 32, 32, x, y, size, h);
 }
 function icon(k, css = 'icon') {
   if (!icons[k]) {
@@ -29,7 +47,7 @@ function paint(canvas, G, s, time = 0, show = true, hero = 0, walk = 0, hover = 
       n = (i * 13 + s.f * 7 + Math.floor(i / 11) * 3) % 8;
     if (t === '#' || t === '%') {
       sprite(g, 'wall' + z + (t === '%' ? 7 : n % 7), x, y);
-      if ([22, 32, 88, 98].includes(i)) {
+      if (!classic && [22, 32, 88, 98].includes(i)) {
         g.fillStyle = '#201726';
         g.fillRect(x + 25, y + 33, 14, 19);
         sprite(g, 'fire', x + 6, y - 3 + (tick % 2) * 3, 52);
@@ -41,7 +59,7 @@ function paint(canvas, G, s, time = 0, show = true, hero = 0, walk = 0, hover = 
       continue;
     }
     sprite(g, 'floor' + z + n, x, y);
-    if (G.tile(s, i - 11) === '#') {
+    if (!classic && G.tile(s, i - 11) === '#') {
       g.fillStyle = '#070b1d66';
       g.fillRect(x, y, 64, 9);
     }
@@ -63,6 +81,9 @@ function paint(canvas, G, s, time = 0, show = true, hero = 0, walk = 0, hover = 
         g.rotate((tick * Math.PI) / 2);
         sprite(g, k, -32, -32);
         g.restore();
+      } else if (classic && e) {
+        const extent = show ? 56 : 64;
+        sprite(g, k, x + (64 - extent) / 2, y - bob, extent, extent, !!bob);
       } else sprite(g, k, x, y - bob - (e && show ? 5 : 0), 64, 64 + bob);
       if (t === '$') {
         sprite(g, 'g', x + 24, y - 5, 40);
@@ -93,7 +114,7 @@ function paint(canvas, G, s, time = 0, show = true, hero = 0, walk = 0, hover = 
     g.strokeStyle = '#f6c682';
     g.lineWidth = 2;
     g.strokeRect(x + 2, y + 2, 60, 60);
-    sprite(g, 'hero' + hero + walk, x, y - 4);
+    sprite(g, 'hero' + hero + walk, x, y - (classic ? 0 : 4));
   }
   if (flash && time < flash.until) {
     const x = (flash.i % 11) * 64,

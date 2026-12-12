@@ -7,6 +7,40 @@
   --sky: url(SKY);
   --size: min(77vh, 57vw, 858px);
 }
+body.classic {
+  --gold: #ffde60;
+  --dim: #b3b7c6;
+  --sea: #80eff4;
+  --bg: #10101b;
+  background: #090910;
+}
+.classic #play {
+  font-family: SimSun, serif;
+  font-weight: normal;
+}
+.classic #play aside,
+.classic .field,
+.classic #modal {
+  border: 2px solid;
+  border-color: #c1c2cd #606070 #585768 #b6b6c3;
+  box-shadow:
+    inset 0 0 0 2px #53546a,
+    inset 0 0 0 5px #242535,
+    inset 0 0 0 6px #8a8aa3,
+    0 4px 0 #030306;
+  background-color: #10101b;
+}
+.classic #play button:not(.active):not(:hover) {
+  border-color: #76768b #2e2d44 #37374b #77788b;
+  background: #242538;
+}
+.classic #play .stat strong {
+  color: #ffffbb;
+}
+.classic #left img.hero {
+  background: #06070b;
+  border-color: #818293;
+}
 * {
   box-sizing: border-box;
 }

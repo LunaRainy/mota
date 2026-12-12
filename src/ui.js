@@ -33,7 +33,7 @@ function write(k, v) {
     alert('无法写入本地存储，本次仅保存在内存，请导出备份。');
   }
 }
-let prefs = { music: 22, fx: 32, speed: 115, anim: 250, damage: true };
+let prefs = { music: 22, fx: 32, speed: 115, anim: 250, damage: true, classic: true };
 try {
   Object.assign(prefs, JSON.parse(read('prefs') || '{}'));
 } catch {}
@@ -207,7 +207,7 @@ function update() {
     '</nav><hr><small class="teal hide">航行记录</small><div class="logs">' +
     s.log
       .slice(0, 10)
-      .map((x) => '<div>' + esc(x) + '</div>')
+      .map((x) => '<div>' + esc(skinText(x)) + '</div>')
       .join('') +
     '</div>';
   $('foot').innerHTML =
@@ -294,7 +294,7 @@ function step(i, opt) {
     else if (c === '$') shop(i);
     else if (c === 'n' && G.npc(s.f) === 5)
       popup(db.quests[G.zone(s.f)], '<p>' + db.requests[G.zone(s.f)][2] + '</p><em>' + msg + '</em>');
-    else if (msg) toast(s.mode === 0 && s.f !== old.f ? msg + ' · ' + db.maps[s.f].hint : msg);
+    else if (msg) toast(s.mode === 0 && s.f !== old.f ? msg + ' · ' + db.maps[s.f].hint : skinText(msg));
   } catch (err) {
     queue = [];
     held = null;
@@ -310,7 +310,7 @@ function statEnemy(k) {
   return (
     '<section><b>' +
     icon('e' + G.zone(s.f) + k) +
-    e.name +
+    skinText(e.name) +
     '</b>　<small>' +
     e.rank +
     '</small>　<span class="' +
@@ -479,7 +479,7 @@ board.onpointermove = (ev) => {
   const c = G.tile(s, hover),
     e = G.enemy(s, c);
   $('detail').textContent = e
-    ? e.name + '　攻 ' + e.a + '　防 ' + e.d
+    ? skinText(e.name) + '　攻 ' + e.a + '　防 ' + e.d
     : db.items[c]?.[0] ||
       {
         '!': '停钟',
@@ -620,7 +620,7 @@ function logs() {
       db.maps[s.f].hint +
       '</p>' +
       achievements() +
-      s.log.map((t) => '<section>' + esc(t) + '</section>').join(''),
+      s.log.map((t) => '<section>' + esc(skinText(t)) + '</section>').join(''),
   );
 }
 function achievements() {
@@ -699,32 +699,43 @@ function toggleDamage() {
   write('prefs', JSON.stringify(prefs));
   dirty = true;
 }
+function switchStyle(value) {
+  prefs.classic = value;
+  write('prefs', JSON.stringify(prefs));
+  setStyle(value);
+  if (started) update();
+  settings();
+}
 function settings() {
   popup(
     '设置',
-    [
-      ['music', '音乐', 0, 100],
-      ['fx', '音效', 0, 100],
-      ['speed', '每步间隔（毫秒）', 55, 320],
-      ['anim', '反馈时长（0 关闭）', 0, 680],
-    ]
-      .map(
-        ([k, t, min, max]) =>
-          '<label>' +
-          t +
-          ' <output>' +
-          prefs[k] +
-          '</output><input type="range" min="' +
-          min +
-          '" max="' +
-          max +
-          '" value="' +
-          prefs[k] +
-          '" oninput="changePref(this,\'' +
-          k +
-          '\')"></label>',
-      )
-      .join('') +
+    '<section>画风　' +
+      btn('经典地牢', 'switchStyle(true)', classic ? 'active' : '') +
+      btn('夜港', 'switchStyle(false)', classic ? '' : 'active') +
+      '</section>' +
+      [
+        ['music', '音乐', 0, 100],
+        ['fx', '音效', 0, 100],
+        ['speed', '每步间隔（毫秒）', 55, 320],
+        ['anim', '反馈时长（0 关闭）', 0, 680],
+      ]
+        .map(
+          ([k, t, min, max]) =>
+            '<label>' +
+            t +
+            ' <output>' +
+            prefs[k] +
+            '</output><input type="range" min="' +
+            min +
+            '" max="' +
+            max +
+            '" value="' +
+            prefs[k] +
+            '" oninput="changePref(this,\'' +
+            k +
+            '\')"></label>',
+        )
+        .join('') +
       btn(prefs.damage ? '隐藏损血' : '显示损血', 'toggleDamage();settings()') +
       (started ? btn('存档并回标题', "save('自动');title()") : '') +
       btn('完成', 'closeBox()', 'primary'),
@@ -808,7 +819,9 @@ $('upload').onchange = async (ev) => {
   }
   ev.target.value = '';
 };
-sheet.onload = () => {
+sheet.onload = async () => {
+  await Promise.all([harbor.decode(), pose.decode()]);
+  setStyle(prefs.classic);
   title();
   requestAnimationFrame(frame);
 };

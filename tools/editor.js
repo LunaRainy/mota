@@ -124,7 +124,7 @@ function palette() {
     K: '潮箱',
   };
   for (const [k, item] of Object.entries(db.items)) names[k] = item[0];
-  for (const [k, e] of Object.entries(db.foes)) if (+k[0] === G.zone(f)) names[k[1]] = e.name;
+  for (const [k, e] of Object.entries(db.foes)) if (+k[0] === G.zone(f)) names[k[1]] = skinText(e.name);
   $('tools').replaceChildren(
     ...Object.entries(names).map(([k, n]) => {
       const b = document.createElement('button');

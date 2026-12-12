@@ -16,7 +16,7 @@ class Tidebell {
    }
    if(args.Length==2 && args[0]=="--verify")
     return File.ReadAllBytes(args[1]).SequenceEqual(html)?0:1;
-   var dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Tidebell","1.0");
+   var dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Tidebell","1.1");
    Directory.CreateDirectory(dir);
    var path = Path.Combine(dir,"index.html");
    if (!File.Exists(path)) File.WriteAllBytes(path,html);
