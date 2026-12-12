@@ -1,0 +1,43 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>潮钟塔 · 制图室</title>
+<style>/*STYLE*/
+body{max-width:1350px;margin:auto;padding:16px}
+#grid{display:grid;grid-template-columns: minmax(360px,1fr) 1fr;gap:20px}
+canvas{width:100%;border:3px solid #966e42;cursor:crosshair;touch-action:none}
+textarea,pre{width:100%;min-height:100px;max-height:300px;overflow:auto;white-space:pre-wrap;user-select:text;cursor:text}
+button,select{padding:.32em .55em;margin:2px}select{max-width:100%}
+#tools button{font-size:14px}
+input{max-width:100%}#info{color:#98eadd}
+@media(max-width:800px){#grid{display:block}}
+</style>
+<h2>潮钟塔　/　制图室</h2>
+<p>本地实验环境　·　不读写玩家存档　·　修改后请导出</p>
+<div id="grid"><div>
+<select id="floor"></select><button onclick="back()">撤销</button><button onclick="forward()">重做</button>
+<button onclick="openTest()">单层测试</button><button onclick="resetView()">退出测试</button>
+<canvas id="map" width="704" height="704"></canvas>
+<div id="info"></div>
+<div id="testbar"></div>
+<pre id="state"></pre>
+</div>
+<div>
+<h3>笔刷</h3>
+<div id="tools"></div>
+<button onclick="choose('copy')">复制区域</button><button onclick="choose('paste')">粘贴</button>
+<button onclick="download('map')">导出本层</button>
+<button onclick="download('maps')">全部地图</button>
+<button onclick="download('world')">世界数据</button>
+<button onclick="$('input').click()">导入 JSON</button>
+<input type="file" hidden id="input">
+<hr><h3>配置编辑</h3>
+<select id="category"></select><select id="id"></select>
+<textarea id="raw" rows="8" spellcheck="false"></textarea>
+<button onclick="applyEdit()">应用修改</button>
+<hr><h3>验证与重放</h3>
+<select id="difficulty"><option>休闲</option><option selected>经典</option><option>挑战</option></select>
+<button onclick="validate()">合法性检查</button><button onclick="runAll()">七策略对比</button>
+<button onclick="auto()">自动通关</button>
+<button onclick="$('replay').click()">打开通关记录</button>
+<input id="replay" type="file" hidden>
+<div><button onclick="advance()">单步</button><button onclick="play()">播放 / 暂停</button><button onclick="advance(100)">+100</button><button onclick="advance(50000)">至末尾</button><button onclick="rewind()">回到开头</button></div>
+<pre id="results"></pre>
+</div></div><script>/*CODE*/</script></html>

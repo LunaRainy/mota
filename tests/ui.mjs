@@ -1,0 +1,122 @@
+import { chromium } from 'playwright-core';
+import { pathToFileURL } from 'node:url';
+import assert from 'node:assert/strict';
+const browser = await chromium.launch({ channel: process.env.BROWSER || 'msedge', headless: true });
+try {
+  const page = await browser.newPage({
+    viewport: { width: 1366, height: 800 },
+    offline: true,
+    hasTouch: true,
+  });
+  page.setDefaultTimeout(3500);
+  let errors = [];
+  page.on('pageerror', (e) => {
+    errors.push(e.message);
+    console.log(e.message);
+  });
+  const click = async (name) => page.getByRole('button', { name, exact: true }).first().click();
+  const shot = async (name) => page.screenshot({ path: 'assets/' + name + '.png' });
+  await page.goto(pathToFileURL('dist/index.html').href);
+  await page.waitForTimeout(320);
+  await shot('title');
+  await click('新的旅程');
+  await click('经典');
+  await click('进入干船坞');
+  await page.waitForTimeout(320);
+  await shot('game');
+  await page.keyboard.press('w');
+  await page.keyboard.press('q');
+  await page.keyboard.press('w');
+  await page.keyboard.press('l');
+  assert.equal(await page.evaluate(() => s.pos), 93);
+  await click('图鉴');
+  await shot('book');
+  await click('×');
+  await click('存档');
+  await click('保存');
+  await click('×');
+  for (const name of ['设置', '背包', '日志', '说明', '传送']) {
+    await click(name);
+    await click('×');
+  }
+  await page.keyboard.press('s');
+  await click('只经过');
+  await page.keyboard.press('a');
+  await page.keyboard.press('a');
+  await click('确认');
+  assert.equal(await page.evaluate(() => s.hp), 582);
+  await click('撤销');
+  assert.equal(await page.evaluate(() => s.hp), 610);
+  const board = await page.locator('#board').boundingBox();
+  async function tap(x, y) {
+    await page.mouse.click(
+      board.x + (board.width * (x + 0.5)) / 11,
+      board.y + (board.height * (y + 0.5)) / 11,
+    );
+  }
+  await tap(5, 7);
+  await page.waitForTimeout(440);
+  assert.equal(await page.evaluate(() => s.hp), 632);
+  await tap(5, 4);
+  await page.waitForTimeout(510);
+  assert.equal(await page.evaluate(() => s.y), 2);
+  await click('确认');
+  assert.equal(await page.evaluate(() => s.y), 1);
+  await click('撤销');
+  assert.equal(await page.evaluate(() => s.y), 2);
+  await page.keyboard.press('l');
+  await page.waitForTimeout(2700);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await shot('phone');
+  await page.reload();
+  await click('继续旅程');
+  assert.equal(await page.evaluate(() => s.pos), 93);
+  await page.touchscreen.tap(
+    ...(await page.locator('#board').evaluate((el) => {
+      const b = el.getBoundingClientRect();
+      return [b.left + b.width / 2, b.top + (b.height * 7.5) / 11];
+    })),
+  );
+  await page.waitForTimeout(380);
+  assert.equal(await page.evaluate(() => s.hp), 632);
+  await click('存档');
+  const waiting = page.waitForEvent('download');
+  await click('导出当前');
+  const saveFile = await (await waiting).path();
+  await click('×');
+  await click('撤销');
+  await click('存档');
+  await page.locator('#upload').setInputFiles(saveFile);
+  await page.waitForFunction(() => s.hp === 632 && !modal.open);
+  await page.setViewportSize({ width: 1366, height: 900 });
+  await page.goto(pathToFileURL('dist/editor.html').href);
+  await click('合法性检查');
+  assert.match(await page.locator('#results').innerText(), /通过/);
+  await click('红晶');
+  await page.locator('#map').click({ position: { x: 120, y: 120 } });
+  await click('撤销');
+  await click('重做');
+  await click('撤销');
+  await click('复制区域');
+  for (let x of [120, 180]) await page.locator('#map').click({ position: { x, y: 120 } });
+  await page.locator('#map').click({ position: { x: 300, y: 180 } });
+  await click('撤销');
+  await page.locator('#category').selectOption('foes');
+  await page
+    .locator('#raw')
+    .fill((await page.locator('#raw').inputValue()).replace('水滴灵', '试验水滴灵'));
+  await click('应用修改');
+  await click('撤销');
+  await click('单层测试');
+  await click('退出测试');
+  await click('自动通关');
+  await click('至末尾');
+  assert.match(await page.locator('#results').innerText(), /终态一致/);
+  await click('退出测试');
+  await click('七策略对比');
+  await shot('editor');
+  assert.deepEqual(errors, []);
+  console.log('Offline browser OK');
+} finally {
+  await browser.close();
+}
