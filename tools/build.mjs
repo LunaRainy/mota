@@ -11,10 +11,10 @@ const head =
   JSON.stringify(data) +
   ',coords=' +
   read('assets/stone.json') +
+  ',mosaic=' +
+  read('assets/mosaic.json') +
   ',stoneURL="' +
-  url('stone') +
-  '", stoneMotionURL="' +
-  url('stone-motion') +
+  url('mosaic') +
   '", atlasURL="' +
   url('classic') +
   '", poseURL="' +
@@ -35,7 +35,7 @@ function build(src, code, name) {
       name === 'index'
         ? css +
           '\n' +
-          read('src/stone.css').replace('UPLANDS', url('uplands')).replace('PAVING', url('paving'))
+          read('src/stone.css').replace('UPLANDS', url('uplands')).replace('PAVING', url('cobble'))
         : css,
     )
     .replace('/*CODE*/', () => [head, common, code].join('\n').replaceAll('</script', '<\\/script'));

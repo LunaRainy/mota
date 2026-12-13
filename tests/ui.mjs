@@ -33,14 +33,18 @@ try {
   await click('新的旅程');
   await click('经典');
   await click('进入干船坞');
+  await page.mouse.move(0, 0);
   await page.waitForTimeout(320);
   await shot('game');
-  assert.equal(await page.evaluate(() => stone), true);
+  await page.setViewportSize({ width: 845, height: 601 });
+  await shot('courtyard');
+  assert.equal(await page.evaluate(() => stone && board.width === 520), true);
+  assert.equal(await page.locator('#right nav button').count(), 6);
   await click('读档');
   await click('×');
-  const spriteBefore = await page.locator('img.hero').getAttribute('src');
+  const spriteBefore = await page.locator('#left img').first().getAttribute('src');
   await click('设置');
-  assert.equal(await page.evaluate(() => skinText('寄居蟹 −28 HP  +5 金')), '红史莱姆 −28 HP  +5 金');
+  assert.equal(await page.evaluate(() => skinText('寄居蟹 −40 HP  +5 金')), '红史莱姆 −40 HP  +5 金');
   await click('夜港');
   assert.equal(await page.evaluate(() => skinText('寄居蟹')), '寄居蟹');
   assert.notEqual(await page.locator('img.hero').getAttribute('src'), spriteBefore);
@@ -53,12 +57,13 @@ try {
   assert.notEqual(await page.locator('img.hero').getAttribute('src'), spriteBefore);
   await click('晴空石塔');
   await click('完成');
-  assert.equal(await page.locator('img.hero').getAttribute('src'), spriteBefore);
-  await page.keyboard.press('w');
-  await page.keyboard.press('q');
-  await page.keyboard.press('w');
-  await page.keyboard.press('l');
-  assert.equal(await page.evaluate(() => s.pos), 93);
+  assert.equal(await page.locator('#left img').first().getAttribute('src'), spriteBefore);
+  const key = (k) => page.keyboard.press(k);
+  await key('d');
+  await key('q');
+  await key('d');
+  await key('l');
+  assert.equal(await page.evaluate(() => s.pos), 21);
   await click('图鉴');
   assert.match(await page.locator('#modal').innerText(), /红史莱姆/);
   await shot('book');
@@ -66,50 +71,56 @@ try {
   await click('存档');
   await click('保存');
   await click('×');
-  for (const name of ['设置', '背包', '日志', '说明', '传送']) {
+  for (const name of ['背包', '日志', '说明', '传送', '楼层详情', '切换姿态']) {
+    if (['日志', '说明'].includes(name)) await click('设置');
     await click(name);
+    if (name === '传送') assert.equal(await page.locator('.destination [aria-label="红晶"]').count(), 1);
     await click('×');
   }
-  await page.keyboard.press('s');
-  await click('只经过');
-  await page.keyboard.press('a');
-  await page.keyboard.press('a');
+  await key('a');
+  await key('a');
+  await click('强攻 −39');
   await click('确认');
-  assert.equal(await page.evaluate(() => s.hp), 582);
+  assert.equal(await page.evaluate(() => s.hp), 961);
+  await click('设置');
   await click('撤销');
-  assert.equal(await page.evaluate(() => s.hp), 610);
+  assert.equal(await page.evaluate(() => s.hp), 1000);
+  await key('z');
+  assert.equal(await page.evaluate(() => s.stance), 0);
   const board = await page.locator('#board').boundingBox();
   async function tap(x, y) {
     await page.mouse.click(
-      board.x + (board.width * (x + 0.5)) / 11,
-      board.y + (board.height * (y + 0.5)) / 11,
+      board.x + (board.width * (x + 0.5)) / 13,
+      board.y + (board.height * (y + 0.5)) / 13,
     );
   }
-  await tap(5, 7);
-  await page.waitForTimeout(440);
-  assert.equal(await page.evaluate(() => s.hp), 632);
-  await tap(5, 4);
-  await page.waitForTimeout(510);
-  assert.equal(await page.evaluate(() => s.y), 2);
-  await click('确认');
+  await tap(10, 9);
+  await page.waitForFunction(() => s.y === 1);
+  await page.waitForFunction(() => s.pos === 114);
+  assert.equal(await page.evaluate(() => s.pos), 114);
+  await page.waitForSelector('dialog[open]');
   assert.equal(await page.evaluate(() => s.y), 1);
-  await click('撤销');
-  assert.equal(await page.evaluate(() => s.y), 2);
-  await page.keyboard.press('l');
-  await page.waitForTimeout(2700);
+  await click('确认');
+  assert.equal(await page.evaluate(() => s.y), 0);
+  await key('z');
+  assert.equal(await page.evaluate(() => s.y), 1);
+  await key('l');
+  await page.waitForTimeout(300);
   await page.setViewportSize({ width: 390, height: 844 });
+  await page.waitForSelector('#right [aria-label="撤销"]');
+  await page.mouse.move(0, 0);
+  await page.waitForFunction(() => !document.getElementById('toast').textContent);
   await shot('phone');
   await page.reload();
   await click('继续旅程');
-  assert.equal(await page.evaluate(() => s.pos), 93);
+  assert.equal(await page.evaluate(() => s.pos), 21);
   await page.touchscreen.tap(
     ...(await page.locator('#board').evaluate((el) => {
       const b = el.getBoundingClientRect();
-      return [b.left + b.width / 2, b.top + (b.height * 7.5) / 11];
+      return [b.left + (b.width * 11.5) / 13, b.top + (b.height * 8.5) / 13];
     })),
   );
-  await page.waitForTimeout(380);
-  assert.equal(await page.evaluate(() => s.hp), 632);
+  await page.waitForFunction(() => s.y === 1);
   await click('存档');
   const waiting = page.waitForEvent('download');
   await click('导出当前');
@@ -118,7 +129,7 @@ try {
   await click('撤销');
   await click('存档');
   await page.locator('#upload').setInputFiles(saveFile);
-  await page.waitForFunction(() => s.hp === 632 && !modal.open);
+  await page.waitForFunction(() => s.pos === 115 && s.y === 1 && !modal.open);
   await page.setViewportSize({ width: 1366, height: 900 });
   await page.goto(pathToFileURL('dist/editor.html').href);
   await click('合法性检查');

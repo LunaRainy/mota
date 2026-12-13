@@ -5,10 +5,9 @@ const harbor = new Image(),
   pose = new Image();
 let classic = true,
   stone = true;
-const fieldSheet = new Image(),
-  fieldPose = new Image();
+const fieldSheet = new Image();
 fieldSheet.src = stoneURL;
-fieldPose.src = stoneMotionURL;
+
 harbor.src = harborURL;
 pose.src = poseURL;
 sheet.src = atlasURL;
@@ -27,23 +26,21 @@ function setStyle(value) {
   for (const key of Object.keys(icons)) delete icons[key];
 }
 function sprite(ctx, k, x, y, size = 64, h = size, alternate = false) {
+  if (stone) {
+    const name = /^floor\d/.test(k) ? 'paving' : k.startsWith('wall') ? 'brick' + k[4] : k;
+    const [sx, sy] = (alternate && mosaic[name + '~']) || mosaic[name];
+    ctx.drawImage(fieldSheet, sx, sy, 40, 40, x, y, size, h);
+    return;
+  }
   const [sx, sy] = coords[k];
-  const layer = stone
-    ? alternate
-      ? fieldPose
-      : fieldSheet
-    : classic
-      ? alternate && pose.naturalWidth
-        ? pose
-        : sheet
-      : harbor;
+  const layer = classic ? (alternate && pose.naturalWidth ? pose : sheet) : harbor;
   ctx.drawImage(layer, sx, sy, 32, 32, x, y, size, h);
 }
 function icon(k, css = 'icon') {
   if (!icons[k]) {
     let cvs = document.createElement('canvas');
-    cvs.width = cvs.height = 32;
-    sprite(cvs.getContext('2d'), k, 0, 0, 32);
+    cvs.width = cvs.height = stone ? 40 : 32;
+    sprite(cvs.getContext('2d'), k, 0, 0, cvs.width);
     icons[k] = cvs.toDataURL();
   }
   return '<img alt="" class="' + css + '" src="' + icons[k] + '">';
@@ -53,33 +50,47 @@ function paint(canvas, G, s, time = 0, show = true, hero = 0, walk = 0, hover = 
     z = G.zone(s.f),
     tick = Math.floor(time / 440),
     size = 64;
+  const res = stone ? 40 : 64;
+  if (canvas.width !== WIDTH * res) canvas.width = canvas.height = WIDTH * res;
+  g.setTransform(res / 64, 0, 0, res / 64, 0, 0);
   g.imageSmoothingEnabled = false;
-  for (let i = 0; i < 121; i++) {
-    let x = (i % 11) * size,
-      y = Math.floor(i / 11) * size,
+  for (let i = 0; i < CELLS; i++) {
+    let x = (i % WIDTH) * size,
+      y = Math.floor(i / WIDTH) * size,
       t = G.tile(s, i),
       e = G.enemy(s, t),
-      n = (i * 13 + s.f * 7 + Math.floor(i / 11) * 3) % 8;
+      n = (i * 17 + s.f * 7 + Math.floor(i / WIDTH) * 3) % 8;
     if (t === '#' || t === '%') {
-      const rim = i < 11 || i >= 110 || i % 11 === 0 || i % 11 === 10;
+      const rim = i < WIDTH || i >= CELLS - WIDTH || i % WIDTH === 0 || i % WIDTH === WIDTH - 1;
       sprite(g, stone && rim ? 'rim' : 'wall' + z + (t === '%' ? 7 : n % 7), x, y);
-      if (!classic && [22, 32, 88, 98].includes(i)) {
+      if (!classic && [26, 38, 117, 129].includes(i)) {
         g.fillStyle = '#201726';
         g.fillRect(x + 25, y + 33, 14, 19);
         sprite(g, 'fire', x + 6, y - 3 + (tick % 2) * 3, 52);
       }
       if (t === '%') {
+        if (stone) {
+          g.strokeStyle = '#3b2427';
+          g.lineWidth = 6;
+          g.beginPath();
+          g.moveTo(x + 38, y);
+          g.lineTo(x + 24, y + 20);
+          g.lineTo(x + 40, y + 30);
+          g.lineTo(x + 17, y + 54);
+          g.lineTo(x + 23, y + 64);
+          g.stroke();
+        }
         g.fillStyle = '#efbd82';
         g.fillRect(x + 29, y + 8, 5, 9);
       }
       continue;
     }
     sprite(g, 'floor' + z + n, x, y);
-    if (!classic && G.tile(s, i - 11) === '#') {
+    if (!classic && G.tile(s, i - WIDTH) === '#') {
       g.fillStyle = '#070b1d66';
       g.fillRect(x, y, 64, 9);
     }
-    if (z === 1 || t === '?') {
+    if ((!stone && z === 1) || t === '?') {
       g.fillStyle = '#59d7c775';
       for (let a = 0; a < 3; a++)
         g.fillRect(x + ((i * 37 + a * 17 + tick * 4) % 48), y + 12 + a * 18, 11, 2);
@@ -111,15 +122,19 @@ function paint(canvas, G, s, time = 0, show = true, hero = 0, walk = 0, hover = 
       }
       if (e && show) {
         let r = fight(s, e);
-        g.font = stone ? 'bold 18px Verdana,sans-serif' : 'bold 18px Consolas,monospace';
+        g.font = stone ? 'bold 22px Arial,sans-serif' : 'bold 18px Consolas,monospace';
         g.textAlign = stone ? 'left' : 'center';
         g.lineWidth = 5;
-        const txt = r.hit <= 0 ? '×' : String(r.loss);
+        const txt = r.hit <= 0 ? (stone ? '???' : '×') : String(r.loss);
         g.strokeStyle = '#0a0d1a';
         g.fillStyle = r.loss === 0 ? '#8affc2' : r.win ? '#ffe3a4' : '#ff887a';
-        if (stone) g.fillStyle = !r.win ? '#ff6868' : !r.loss ? '#7cff70' : '#ffed53';
-        g.strokeText(txt, x + (stone ? 3 : 32), y + 60, 58);
-        g.fillText(txt, x + (stone ? 3 : 32), y + 60, 58);
+        if (stone) {
+          g.strokeStyle = '#0009';
+          g.lineJoin = 'round';
+          g.fillStyle = !r.win ? '#ff2020' : !r.loss ? '#a2ffa0' : '#fff';
+        }
+        g.strokeText(txt, x + (stone ? 1 : 32), y + (stone ? 62 : 60), 58);
+        g.fillText(txt, x + (stone ? 1 : 32), y + (stone ? 62 : 60), 58);
       }
     }
     if (hover === i) {
@@ -129,8 +144,8 @@ function paint(canvas, G, s, time = 0, show = true, hero = 0, walk = 0, hover = 
     }
   }
   if (hero >= 0) {
-    const x = (s.pos % 11) * 64,
-      y = Math.floor(s.pos / 11) * 64;
+    const x = (s.pos % WIDTH) * 64,
+      y = Math.floor(s.pos / WIDTH) * 64;
     if (stone) {
       sprite(g, 'floor' + z + '0', x, y);
     } else {
@@ -143,8 +158,8 @@ function paint(canvas, G, s, time = 0, show = true, hero = 0, walk = 0, hover = 
     sprite(g, 'hero' + hero + walk, x, y - (classic ? 0 : 4));
   }
   if (flash && time < flash.until) {
-    const x = (flash.i % 11) * 64,
-      y = Math.floor(flash.i / 11) * 64,
+    const x = (flash.i % WIDTH) * 64,
+      y = Math.floor(flash.i / WIDTH) * 64,
       q = (flash.until - time) / flash.duration;
     g.save();
     g.globalAlpha = q;
@@ -157,7 +172,7 @@ function paint(canvas, G, s, time = 0, show = true, hero = 0, walk = 0, hover = 
       g.stroke();
       if (flash.loss) {
         g.strokeStyle = '#ff644c';
-        g.strokeRect(0, 0, 704, 704);
+        g.strokeRect(0, 0, WIDTH * 64, WIDTH * 64);
       }
     } else {
       if (flash.door) {

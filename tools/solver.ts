@@ -73,6 +73,8 @@ export function solve(G: any, mode = 1, strategy = 0, end = 2, limit = 50, varia
                   : s.a - s.d >= (variant >= 2 ? 9 : 8)
                     ? [1, 0, 2]
                     : [0, 1, 2];
+          if (s.y < 3) order.push(7);
+          if (!s.b) order.push(8);
           opt = order.find(
             (v) =>
               s.g >= price(s, v) &&
@@ -162,6 +164,28 @@ export function solve(G: any, mode = 1, strategy = 0, end = 2, limit = 50, varia
     reason = err.message;
   }
   return { mode, strategy, variant, end, reason, trace, ledger, s };
+}
+// Keep release records reproducible and allow the editor to try other plans after edits.
+export function campaign(G: any, mode: number, end: number) {
+  const plans =
+    mode === 2
+      ? [
+          [end === 1 ? 4 : 5, 3],
+          [4, 3],
+          [5, 3],
+        ]
+      : end === 1
+        ? [[0, 1]]
+        : end === 3
+          ? [[0, 2]]
+          : [[0, 0]];
+  let best;
+  for (const [strategy, variant] of [...plans, [5, 0], [0, 1], [4, 0], [5, 3], [0, 3]]) {
+    const r = solve(G, mode, strategy, end, 50, variant);
+    if (r.s.ending) return r;
+    if (!best || r.s.seen.length > best.s.seen.length) best = r;
+  }
+  return best!;
 }
 export function replay(G: any, rec: any) {
   const s = G.start(rec.mode);

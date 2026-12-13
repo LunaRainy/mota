@@ -24,11 +24,14 @@ function beside(f, c) {
   assert.equal(G.tile(s, i), '.');
 }
 {
-  const { s, i } = beside(0, '$');
+  const { s, i } = beside(1, '$');
   s.g = 500;
   G.act(s, [i, 0]);
   assert.equal(s.g, 422);
-  assert.equal(s.a, 17);
+  assert.equal(s.a, 13);
+  G.act(s, [i, 7]);
+  assert.equal(s.y, 2);
+  assert.throws(() => G.act(s, [i, 7]), /完成/);
   assert.throws(() => G.act(s, [i, 0]), /完成/);
 }
 {
@@ -47,7 +50,7 @@ function beside(f, c) {
   assert.equal(s.pos, i);
 }
 {
-  const { s, i } = beside(1, '%');
+  const { s, i } = beside(3, '%');
   s.p = 1;
   G.act(s, [i]);
   assert.equal(s.p, 0);
@@ -67,9 +70,9 @@ function beside(f, c) {
 {
   let s = G.start();
   s.j = 1;
-  s.pos = 103;
-  G.act(s, [-3, s.pos - 2]);
+  s.pos = 21;
+  G.act(s, [-3, s.pos + 2]);
   assert.equal(s.j, 0);
-  assert.equal(s.pos, 101);
+  assert.equal(s.pos, 23);
 }
 console.log('Event, tool and resource tests passed');

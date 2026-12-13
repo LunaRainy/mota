@@ -2,8 +2,9 @@
 body.stone {
   --cobbles: url(PAVING);
 
-  --tileframe: clamp(2px, 0.35vh, 4px);
-  --board: min(calc(73vw - 6px), 88dvh, 704px);
+  --tileframe: clamp(2px, 0.5vh, 4px);
+  --area: min(calc(74.5vw - 6px), 86.85dvh, 832px);
+  --board: var(--area);
   --box: calc(var(--board) + var(--tileframe) * 2);
   --strip: calc(var(--board) * 0.316);
   background: #000;
@@ -109,7 +110,7 @@ body.stone {
   background-color: #464449;
   background-image: var(--cobbles);
   background-repeat: repeat;
-  background-size: calc(var(--board) / 11);
+  background-size: calc(var(--board) / 13) calc(var(--board) / 13);
   border: var(--tileframe) solid white;
   border-right: none;
   box-shadow: none;
@@ -138,7 +139,7 @@ body.stone {
 .stone #play #right {
   grid-area: 2/1/3/2;
   padding: 0.1em 0.22em 0.28em;
-  grid-template-rows: 3.5fr 1fr;
+  grid-template-rows: 1fr;
 }
 .stone #play aside button,
 .stone #play aside button:not(.active):not(:hover) {
@@ -167,8 +168,8 @@ body.stone {
 }
 .stone #left .indicator img,
 .stone #left img.hero {
-  height: 1.45em;
-  width: 1.45em;
+  height: 1.86em;
+  width: 1.86em;
   display: block;
   margin: 0;
   border: 0;
@@ -177,15 +178,29 @@ body.stone {
 .stone #play .indicator strong {
   font: inherit;
 }
-.stone #play .stance strong {
-  font:
-    bold 0.88em SimSun,
-    serif;
-  letter-spacing: 0.1em;
+.stone #play .indicator strong {
+  justify-self: start;
+  padding-left: 0.23em;
+  font-size: 1.02em;
+  -webkit-text-stroke: 0.35px;
 }
-.stone #play .stance strong:after {
-  content: ' ⇄';
-  font-size: 0.75em;
+.stone #board {
+  image-rendering: auto;
+}
+@media (min-aspect-ratio: 6/5) {
+  .stone #right .rank {
+    display: none;
+  }
+  .stone #play #right {
+    padding: 0.95em 0.32em 2.45em;
+  }
+  .stone #play .keyring {
+    font-size: 1em;
+    font-weight: 900;
+  }
+  .stone #play .keyring:has(span:nth-child(4)) {
+    font-size: 0.85em;
+  }
 }
 .stone .keyring {
   display: flex;
@@ -209,7 +224,7 @@ body.stone {
 .stone #right nav {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  grid-template-rows: repeat(3, 1fr);
+  grid-template-rows: repeat(2, 1fr);
   gap: 0;
   min-height: 0;
   align-items: stretch;
@@ -220,8 +235,8 @@ body.stone {
 }
 .stone #right nav img {
   margin: 0;
-  width: 1.53em;
-  height: 1.53em;
+  width: 1.86em;
+  height: 1.86em;
 }
 .stone #right nav span {
   display: none;
@@ -288,9 +303,14 @@ body.stone {
 .stone #modal::backdrop {
   background: #0007;
 }
+@supports (width: round(down, 100px, 13px)) {
+  body.stone {
+    --board: round(down, var(--area), 13px);
+  }
+}
 @media (max-aspect-ratio: 6/5) {
   body.stone {
-    --board: min(98vw, 66dvh, 704px);
+    --area: min(98vw, 66dvh, 832px);
     --tileframe: 2px;
   }
   .stone article {
@@ -314,6 +334,9 @@ body.stone {
   .stone #play aside {
     font-size: calc(var(--board) * 0.043);
     border-right: var(--tileframe) solid #fff;
+  }
+  .stone #right .rank {
+    display: block;
   }
   .stone #play #left {
     grid-area: 1/1/2/2;

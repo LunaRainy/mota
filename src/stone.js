@@ -1,20 +1,28 @@
 /* Compact, icon-based status area. Indicators share the same values as the other skins. */
+const portraitHUD = matchMedia('(max-aspect-ratio: 6/5)');
+portraitHUD.addEventListener('change', () => {
+  if (started && stone) update();
+});
 function stoneHud(m, a, d) {
   const units = [
-    ['floor', '楼层', s.f < 50 ? s.f + 1 + ' F' : '潮下 ' + (s.f - 49)],
-    ['hero00', '切换姿态', stances[s.stance + 1]],
+    ['floor', '楼层', s.f < 50 ? s.f + 1 : '潮下 ' + (s.f - 49)],
+    ['star', '切换姿态', G.zone(s.f) + 1 + (s.stance === 0 ? '' : s.stance > 0 ? ' 攻' : ' 守')],
     ['hp', '生命', s.hp],
-    ['w', '攻击', a],
-    ['t', '防御', d],
+    ['sword', '攻击', a],
+    ['shield', '防御', d],
     ['g', '金币', s.g],
-    ['c', '回声', s.echo + ' / 5'],
+    ['scroll', '击杀', s.kills],
   ];
   const stats = units
     .map(([key, label, value]) => {
-      const content = icon(key, key === 'hero00' ? 'hero' : 'icon') + '<strong>' + value + '</strong>';
-      if (key === 'hero00')
+      const content = icon(key) + '<strong>' + value + '</strong>';
+      if (key === 'star')
         return (
-          '<button class="indicator stance" title="切换姿态 (E)" onclick="stanceMenu()" aria-label="切换姿态">' +
+          '<button class="indicator stance" title="第' +
+          (G.zone(s.f) + 1) +
+          '章 · ' +
+          stances[s.stance + 1] +
+          ' · 切换姿态 (E)" onclick="stanceMenu()" aria-label="切换姿态">' +
           content +
           '</button>'
         );
@@ -39,7 +47,7 @@ function stoneHud(m, a, d) {
       );
     })
     .join('');
-  const keys = [...'ybrk']
+  const keys = [...(s.k ? 'ybrk' : 'ybr')]
     .map((k, i) => {
       const label = ['黄钥', '蓝钥', '赤钥', '潮钥'][i];
       return (
@@ -62,9 +70,13 @@ function stoneHud(m, a, d) {
     ['save', '存档', 'slots()', 'Q 快存'],
     ['load', '读档', 'slots(true)', 'L 快读'],
     ['gear', '设置', 'settings()', 'Esc'],
-    ['undo', '撤销', 'undo()', 'Z'],
-    ['log', '日志', 'logs()', ''],
-    ['help', '说明', 'help()', ''],
+    ...(portraitHUD.matches
+      ? [
+          ['undo', '撤销', 'undo()', 'Z'],
+          ['log', '日志', 'logs()', ''],
+          ['help', '说明', 'help()', ''],
+        ]
+      : []),
   ];
   $('right').innerHTML =
     '<nav aria-label="工具">' +

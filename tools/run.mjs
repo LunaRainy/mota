@@ -1,6 +1,6 @@
 import { data } from './load.mjs';
 import { game } from '../src/game.ts';
-import { policies, solve, replay } from './solver.ts';
+import { policies, solve, campaign, replay } from './solver.ts';
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 const G = game(data);
@@ -45,9 +45,17 @@ if (process.argv[2] === 'verify') {
           r.reason,
         ].join(' '),
       );
-      if (s.ending && (strategy === 0 || v === 3)) {
-        assert.deepEqual(replay(G, r), s);
-        fs.writeFileSync('replays/' + mode + '-' + end + '.json', JSON.stringify(r));
-      }
     }
+  if (limit === 50) {
+    const records = new Map();
+    for (const mode of [0, 1, 2])
+      for (const end of [1, 2, 3]) {
+        const r = campaign(G, mode, end);
+        assert.equal(r.s.ending, end, 'Missing route for mode ' + mode + ' ending ' + end);
+        assert.deepEqual(replay(G, r), r.s);
+        records.set(mode + '-' + end, JSON.stringify(r));
+        console.log('Route', mode, end, policies[r.strategy], r.s.steps, 'steps', r.s.hp, 'HP');
+      }
+    for (const [name, raw] of records) fs.writeFileSync('replays/' + name + '.json', raw);
+  }
 }

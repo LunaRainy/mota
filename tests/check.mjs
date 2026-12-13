@@ -1,5 +1,6 @@
 import './math.mjs';
 import './mechanics.mjs';
+import './layouts.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { data } from '../tools/load.mjs';
@@ -27,14 +28,23 @@ for (let [k, e] of Object.entries(data.foes)) {
 }
 let s = G.start();
 assert.deepEqual(s, unpack(pack(s)));
-assert.throws(() => unpack(pack(s).replace('610', '611')));
+assert.throws(() => unpack(pack(s).replace('1000', '1001')));
 const early = JSON.parse(pack(s));
 early.version = 1;
-assert.deepEqual(unpack(JSON.stringify(early)), s);
+assert.throws(() => unpack(JSON.stringify(early)), /旧版/);
+early.version = 2;
+assert.throws(() => unpack(JSON.stringify(early)), /旧版/);
 assert.throws(() => G.act(s, [-2, 49]));
 assert.throws(() => G.act(s, [12]));
 assert.equal(G.path(s, 16), null);
-assert.deepEqual(G.path(s, 82), [93, 82]);
+assert.deepEqual(G.path(s, 22), [21, 22]);
+assert.equal(s.pos, 20);
+assert.deepEqual(
+  ['0', '1', '3', '2'].map((k) => fight(s, G.enemy(s, k)).loss),
+  [50, 40, 315, 190],
+);
+assert.equal(fight(s, G.enemy(s, '8')).hit <= 0, true);
+const entries = new Set();
 let counts = 0,
   ends = new Set(),
   modes = new Set(),
@@ -61,9 +71,11 @@ for (let file of fs.readdirSync('replays').filter((n) => n.endsWith('.json'))) {
   }
   assert.deepEqual(s, rec.s);
   assert.ok(s.ending && s.flags.boss4 && s.seen.length >= 50);
+  entries.add(s.mode + '-' + s.ending);
   ends.add(s.ending);
   modes.add(s.mode);
 }
+assert.equal(entries.size, 9);
 assert.equal(modes.size, 3);
 assert.equal(ends.size, 3);
 console.log(

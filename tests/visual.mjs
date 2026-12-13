@@ -47,6 +47,7 @@ try {
     [768, 1024],
     [375, 667],
     [620, 450],
+    [845, 601],
   ];
   for (const size of sizes) {
     await page.setViewportSize({ width: size[0], height: size[1] });
@@ -64,19 +65,19 @@ try {
     canvas.width = canvas.height = 32;
     const ctx = canvas.getContext('2d', { willReadFrequently: true });
     const missing = [];
-    for (const [k, [x, y]] of Object.entries(coords)) {
-      const layers = k.startsWith('e') ? [fieldSheet, fieldPose] : [fieldSheet];
+    for (const [k, [x, y]] of Object.entries(mosaic)) {
+      const layers = [fieldSheet];
       for (const layer of layers) {
         ctx.clearRect(0, 0, 32, 32);
-        ctx.drawImage(layer, x, y, 32, 32, 0, 0, 32, 32);
+        ctx.drawImage(layer, x, y, 40, 40, 0, 0, 32, 32);
         if (!ctx.getImageData(0, 0, 32, 32).data.some((v, i) => i % 4 === 3 && v > 0)) missing.push(k);
       }
     }
-    canvas.width = canvas.height = 704;
+    canvas.width = canvas.height = 832;
     for (let f = 0; f < db.maps.length; f++) {
       for (const t of [0, 450]) paint(canvas, G, G.start(1, f), t);
     }
-    return { missing, tiles: Object.keys(coords).length, floors: db.maps.length };
+    return { missing, tiles: Object.keys(mosaic).length, floors: db.maps.length };
   });
   assert.deepEqual(report.missing, []);
   const trace = JSON.parse(fs.readFileSync('replays/1-2.json')).trace;
@@ -90,6 +91,11 @@ try {
     if (state.f !== 39) throw Error('F40 not found');
     resume(state);
   }, trace);
+  for (const size of sizes) {
+    await page.setViewportSize({ width: size[0], height: size[1] });
+    await inspect('main,#board,.indicator,#left,#right,#right nav,#right button,.keyring,.rank');
+  }
+  await page.setViewportSize({ width: 1366, height: 800 });
   await page.mouse.move(1, 1);
   await page.waitForTimeout(200);
   await page.screenshot({ path: 'assets/chapter4.png' });

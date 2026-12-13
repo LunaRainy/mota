@@ -64,8 +64,12 @@ function applyEdit() {
   });
 }
 function checkMap(m) {
-  if (!m.rows || m.rows.length !== 11 || m.rows.some((row) => typeof row !== 'string' || row.length !== 11))
-    throw Error('地图必须有 11 行 11 列');
+  if (
+    !m.rows ||
+    m.rows.length !== WIDTH ||
+    m.rows.some((row) => typeof row !== 'string' || row.length !== WIDTH)
+  )
+    throw Error('地图必须有 13 行 13 列');
 }
 function refresh() {
   G = game(db);
@@ -137,15 +141,15 @@ function palette() {
 }
 function draw() {
   const s = test || G.start(1, f);
-  safe(() => paint(map, G, s, 0, !!test, test ? 0 : -1));
+  safe(() => paint(map, G, s, 0, !!test, test ? 0 : -1, 0, test ? -1 : s.pos));
   $('state').textContent = test ? JSON.stringify(test, null, 1) : db.maps[f].hint;
 }
 map.oncontextmenu = (e) => e.preventDefault();
 map.onpointerdown = (e) => {
   const r = map.getBoundingClientRect(),
-    x = Math.floor(((e.clientX - r.left) / r.width) * 11),
-    y = Math.floor(((e.clientY - r.top) / r.height) * 11),
-    i = x + 11 * y;
+    x = Math.floor(((e.clientX - r.left) / r.width) * WIDTH),
+    y = Math.floor(((e.clientY - r.top) / r.height) * WIDTH),
+    i = x + WIDTH * y;
   if (test) return tryStep(i);
   const rows = db.maps[f].rows;
   if (e.button !== 2 && brush === 'copy') {
@@ -164,8 +168,8 @@ map.onpointerdown = (e) => {
   const cells = e.button === 2 ? ['.'] : brush === 'paste' ? clip : [brush];
   change(() =>
     cells.forEach((line, j) => {
-      if (y + j < 11)
-        rows[y + j] = (rows[y + j].slice(0, x) + line + rows[y + j].slice(x + line.length)).slice(0, 11);
+      if (y + j < WIDTH)
+        rows[y + j] = (rows[y + j].slice(0, x) + line + rows[y + j].slice(x + line.length)).slice(0, WIDTH);
     }),
   );
 };
@@ -274,7 +278,7 @@ function runAll() {
 }
 function auto() {
   safe(() => {
-    rec = mode() === 2 ? solve(G, 2, 0, 3, 50, 2) : solve(G, mode());
+    rec = campaign(G, mode(), mode() === 2 ? 3 : 2);
     out(summary(rec));
     rewind();
   });
@@ -323,7 +327,7 @@ $('floor').onchange = (e) => {
 $('category').onchange = fields;
 $('id').onchange = edit;
 sheet.onload = async () => {
-  await Promise.all([fieldSheet.decode(), fieldPose.decode()]);
+  await fieldSheet.decode();
   select('category', categories);
   refresh();
   choose('#');

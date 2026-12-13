@@ -1,4 +1,4 @@
-import { dirs } from '../src/game.ts';
+import { dirs, WIDTH, CELLS } from '../src/game.ts';
 export function cycles(graph: Record<string, string[]>) {
   const stack = new Set<string>(),
     done = new Set<string>(),
@@ -23,7 +23,7 @@ export function audit(G: any) {
     report: any[] = [],
     graph: any = {},
     found = new Set();
-  const stock: any = { y: 2, b: 1, r: 0, k: 0, p: 0 },
+  const stock: any = { y: 0, b: 1, r: 1, k: 0, p: 0 },
     cost: any = { y: 0, b: 0, r: 0, k: 0, p: 0 };
   const shapes = new Set(),
     valid = '#.<>%n$!?=YBRK';
@@ -32,10 +32,12 @@ export function audit(G: any) {
       a = m.rows.join(''),
       prefix = f + 1 + 'F ';
     const err = (msg: string) => errors.push(prefix + msg);
-    if (m.rows.length !== 11 || m.rows.some((r: string) => r.length !== 11)) {
+    if (m.rows.length !== WIDTH || m.rows.some((r: string) => r.length !== WIDTH)) {
       err('尺寸错误');
       continue;
     }
+    if (m.spawn && (!Array.isArray(m.spawn) || m.rows[m.spawn[1]]?.[m.spawn[0]] !== '.'))
+      err('起点需要放在空地');
     const count = (k: string) => a.split(k).length - 1;
     if (count('<') !== 1 || count('>') !== Number(f < 49)) err('出入口数量');
     if (
@@ -54,20 +56,21 @@ export function audit(G: any) {
     const shape = a.replace(/[^#]/g, '.');
     if (shapes.has(shape)) err('重复布局');
     shapes.add(shape);
-    const ids = Array.from({ length: 121 }, (_, i) => i);
+    const ids = Array.from({ length: CELLS }, (_, i) => i);
     for (const i of ids) {
       const c = a[i];
-      if ((i < 11 || i >= 110 || [0, 10].includes(i % 11)) && c !== '#') err('边界缺口 ' + i);
+      if ((i < WIDTH || i >= CELLS - WIDTH || [0, WIDTH - 1].includes(i % WIDTH)) && c !== '#')
+        err('边界缺口 ' + i);
       if (foes[z + c]) found.add(z + c);
       else if (!items[c] && !valid.includes(c)) err('未知符号 ' + c);
     }
     if (!a.includes('<')) continue;
     function flood(blocked: number[] = []) {
-      const q = new Set<number>([a.indexOf('<')]);
+      const q = new Set<number>([G.start(1, f).pos]);
       for (const j of q)
         for (const d of dirs) {
           const t = j + d;
-          if (t < 0 || t >= 121 || blocked.includes(t) || '#n$'.includes(a[t])) continue;
+          if (t < 0 || t >= CELLS || blocked.includes(t) || '#n$'.includes(a[t])) continue;
           q.add(t);
         }
       return q;

@@ -1,21 +1,23 @@
 import { fight, power } from './core.ts';
-export const dirs = [1, 11, -1, -11];
+export const WIDTH = 13,
+  CELLS = WIDTH * WIDTH;
+export const dirs = [1, WIDTH, -1, -WIDTH];
 export function game(db: any) {
   const { maps, items, foes, shops } = db;
   const zone = (f: number) => (f >= 50 ? f - 50 : Math.floor(f / 10));
   const start = (mode = 1, f = 0) => ({
     mode,
     f,
-    pos: maps[f].rows.join('').indexOf('<'),
+    pos: maps[f].spawn ? maps[f].spawn[1] * WIDTH + maps[f].spawn[0] : maps[f].rows.join('').indexOf('<'),
     seen: [f],
     cleared: {} as Record<string, number>,
-    hp: [960, 610, 510][mode],
-    a: [16, 14, 14][mode],
-    d: [11, 9, 9][mode],
+    hp: [1350, 1000, 810][mode],
+    a: [13, 10, 10][mode],
+    d: [12, 10, 10][mode],
     g: 0,
-    y: mode === 0 ? 5 : 2,
+    y: mode === 0 ? 3 : 0,
     b: 1,
-    r: 0,
+    r: 1,
     k: 0,
     j: 0,
     p: 0,
@@ -37,9 +39,9 @@ export function game(db: any) {
   });
   type S = ReturnType<typeof start> & Record<string, any>;
   function tile(s: S, i: number, f = s.f) {
-    if (i < 0 || i >= 121) return '#';
+    if (i < 0 || i >= CELLS) return '#';
     if (s.cleared[f + ':' + i]) return '.';
-    const c = maps[f].rows[Math.floor(i / 11)][i % 11];
+    const c = maps[f].rows[Math.floor(i / WIDTH)][i % WIDTH];
     return s.mode === 2 && c === '0' && f % 3 === 2 ? '8' : c;
   }
   function enemy(s: S, c: string) {
@@ -87,11 +89,56 @@ export function game(db: any) {
     }
     return null;
   }
+  // Prefer an empty path. When that fails, stop at the first decision on the
+  // route with the fewest interactions. Never spend a key or HP in transit.
+  function trail(s: S, to: number) {
+    if (!Number.isInteger(to) || to < 0 || to >= CELLS || tile(s, to) === '#') return null;
+    const direct = path(s, to);
+    if (direct) return direct;
+    const q = [s.pos],
+      prev: number[] = [],
+      cost: number[] = [];
+    cost[s.pos] = 0;
+    while (q.length) {
+      q.sort((a, b) => cost[b] - cost[a]);
+      const i = q.pop()!;
+      if (i === to) {
+        const route: number[] = [];
+        for (let p = i; p !== s.pos; p = prev[p]) route.unshift(p);
+        const next = route.findIndex((p) => {
+          const c = tile(s, p);
+          return !'.<>?'.includes(c) && !items[c];
+        });
+        return next < 0 ? route : route.slice(0, next + 1);
+      }
+      for (const d of dirs) {
+        const j = i + d,
+          c = tile(s, j);
+        if (c === '#' || (j !== to && '$n'.includes(c))) continue;
+        const e = enemy(s, c);
+        const rank =
+          '.<>?'.includes(c) || items[c]
+            ? 0
+            : (e && !fight(s, e).win) ||
+                ('YBRK'.includes(c) && !s[c.toLowerCase()]) ||
+                (c === '%' && !s.p) ||
+                (c === '=' && !s.flags['bell' + (zone(s.f) * 10 + 2)])
+              ? 20
+              : 1;
+        const total = cost[i] + rank * CELLS + 1;
+        if (total >= (cost[j] ?? Infinity)) continue;
+        prev[j] = i;
+        cost[j] = total;
+        if (!q.includes(j)) q.push(j);
+      }
+    }
+    return null;
+  }
   function npc(f: number) {
     return { 4: 5, 5: 6, 7: 7, 9: 8 }[f % 10] ?? zone(f);
   }
   function price(s: S, i: number) {
-    return shops[i][3] + zone(s.f) * 4;
+    return shops[i][3] + zone(s.f) * (i < 2 ? 20 : 4);
   }
   function gain(s: S, item: any) {
     let [name, key, v] = item;
@@ -122,7 +169,10 @@ export function game(db: any) {
     }
     function warp(t: number, mark = '<') {
       need(maps[t], '已到边界');
-      const p = maps[t].rows.join('').indexOf(mark);
+      const p =
+        mark === '<' && maps[t].spawn
+          ? maps[t].spawn[1] * WIDTH + maps[t].spawn[0]
+          : maps[t].rows.join('').indexOf(mark);
       need(p >= 0, '缺少落点');
       s.f = t;
       s.pos = p;
@@ -251,19 +301,20 @@ export function game(db: any) {
     }
     return msg;
   }
-  return { db, start, tile, enemy, path, act, zone, npc, price };
+  return { db, start, tile, enemy, path, trail, act, zone, npc, price };
 }
 export function pack(s: any) {
   const raw = JSON.stringify(s);
   let h = 0;
   for (let i = 0; i < raw.length; i++) h = (Math.imul(h, 31) + raw.charCodeAt(i)) | 0;
-  return JSON.stringify({ version: 2, h, raw });
+  return JSON.stringify({ version: 3, h, raw });
 }
 export function unpack(str: string) {
   const { version, h, raw } = JSON.parse(str);
+  if (version === 1 || version === 2) throw Error('旧版地图与本版不同，请用 1.2 打开旧存档');
   const s = JSON.parse(raw);
   if (
-    ![1, 2].includes(version) ||
+    version !== 3 ||
     JSON.parse(pack(s)).h !== h ||
     !Array.isArray(s.seen) ||
     !s.seen.includes(s.f) ||
@@ -273,14 +324,14 @@ export function unpack(str: string) {
     !s.cleared
   )
     throw Error('存档损坏或版本不兼容');
-  if (version === 1) s.secs ??= 0;
+
   const fields =
     'mode f pos hp a d g y b r k j p tag stance debt charm w t kills loss steps secs ending echo spent'.split(
       ' ',
     );
   if (
     fields.some((k) => !Number.isSafeInteger(s[k]) || (k !== 'stance' && s[k] < 0)) ||
-    s.pos >= 121 ||
+    s.pos >= CELLS ||
     s.mode > 2 ||
     Math.abs(s.stance) > 1 ||
     s.ending > 3 ||

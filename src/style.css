@@ -227,6 +227,28 @@ canvas {
   color: var(--gold);
   pointer-events: none;
 }
+#toast.high {
+  top: 3%;
+  bottom: auto;
+}
+#modal .destination {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4em;
+  flex-wrap: wrap;
+}
+#modal .destination small {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.34em;
+}
+#modal .destination .icon {
+  width: 1.9em;
+  height: 1.9em;
+  margin: 0;
+}
 #toast:not(:empty) {
   padding: 7px 18px;
   border: 1px solid #c09764;

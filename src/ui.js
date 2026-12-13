@@ -16,7 +16,7 @@ let s,
   held = null,
   dirty = true,
   started = false;
-const prefix = 'tidebell.2.',
+const prefix = 'tidebell.3.',
   mem = {};
 function read(k) {
   try {
@@ -58,8 +58,9 @@ const btn = (text, action, cls = '') =>
   '<button class="' + cls + '" onclick="' + action + '">' + text + '</button>';
 function toast(text) {
   clearTimeout(timer);
+  $('toast').classList.toggle('high', !!s && s.pos >= 9 * WIDTH);
   $('toast').textContent = text;
-  timer = setTimeout(() => ($('toast').textContent = ''), 2600);
+  timer = setTimeout(() => ($('toast').textContent = ''), text.length > 20 ? 2600 : 1300);
 }
 function closeBox() {
   modal.close();
@@ -113,7 +114,7 @@ function begin(mode) {
   save('自动');
   popup(
     '锈港 · 最后一班船',
-    '<p>钟声落下，弥迦家的门牌消失了。作为城里最后一名校音师，你决定追着声音，去停掉这口钟。</p><p>点击地格或用方向键移动。敌人脚下是预计损血。红晶加攻，靛晶加防。先收集两侧的宝石，试试切换攻防姿态。</p>' +
+    '<p>钟声落下，弥迦家的门牌消失了。作为城里最后一名校音师，你决定追着声音，去停掉这口钟。</p><p>点击地格或用方向键移动。敌人脚下是预计损血。红晶加攻，靛晶加防。向左穿过三只史莱姆就能上楼。也可以先向右调查宝库。点星星或按 E 切换攻防姿态。</p>' +
       btn('进入干船坞', 'closeBox()', 'primary') +
       btn('玩法说明', 'help()'),
   );
@@ -121,7 +122,7 @@ function begin(mode) {
 function resume(state) {
   s = state;
   historyStack = [];
-  face = 0;
+  face = s.f === 0 ? 3 : 0;
   flame = null;
   leap = false;
   started = true;
@@ -274,7 +275,7 @@ function step(i, opt) {
       hover = -1;
     } else if (i >= 0) {
       const d = i - old.pos;
-      face = { 11: 0, 1: 1, '-11': 2, '-1': 3 }[d] ?? face;
+      face = { [WIDTH]: 0, 1: 1, [-WIDTH]: 2, '-1': 3 }[d] ?? face;
       moving = performance.now() + prefs.speed;
       if (msg)
         flame = {
@@ -287,11 +288,13 @@ function step(i, opt) {
         };
       fx(e ? 'hit' : !msg ? 'step' : 'YBRK%'.includes(c) ? 'door' : '!'.includes(c) ? 'switch' : 'get');
     }
-    update();
-    if (msg || s.f !== old.f) save('自动');
+    if (msg || s.f !== old.f) {
+      update();
+      save('自动');
+    } else dirty = true;
     if (s.ending) return ending();
     if (c === 'q' || c === 'z')
-      popup(e.name, '<p>' + esc(msg) + '</p>' + btn('继续', 'closeBox()', 'primary'));
+      popup(skinText(e.name), '<p>' + esc(msg) + '</p>' + btn('继续', 'closeBox()', 'primary'));
     else if (c === '$') shop(i);
     else if (c === 'n' && G.npc(s.f) === 5)
       popup(db.quests[G.zone(s.f)], '<p>' + db.requests[G.zone(s.f)][2] + '</p><em>' + msg + '</em>');
@@ -351,7 +354,7 @@ function book(all = false) {
     ? Object.keys(db.foes)
         .filter((k) => +k[0] === G.zone(s.f))
         .map((k) => k[1])
-    : [...new Set(Array.from({ length: 121 }, (_, i) => G.tile(s, i)).filter((k) => G.enemy(s, k)))];
+    : [...new Set(Array.from({ length: CELLS }, (_, i) => G.tile(s, i)).filter((k) => G.enemy(s, k)))];
   popup(
     '怪物图鉴',
     btn(all ? '查看本层' : '本章全图鉴', 'book(' + !all + ')') +
@@ -386,13 +389,17 @@ function shop(i) {
         .join(''),
   );
 }
-function interact(i) {
+function previewStance(i, v) {
+  if (v !== s.stance) step(-1, v);
+  interact(i, true);
+}
+function interact(i, preview = false) {
   const c = G.tile(s, i),
     e = G.enemy(s, c);
   const yes = btn('确认', 'doIt(' + i + ')', 'primary');
   if (e) {
     let r = fight(s, e);
-    if (r.win && !r.loss && !['z', 'Z', 'q'].includes(c)) return step(i);
+    if (!preview && r.win && !r.loss && !['z', 'Z', 'q'].includes(c)) return step(i);
     if ('zZq'.includes(c)) tune = 6;
     const actions =
       c === 'Z'
@@ -406,7 +413,17 @@ function interact(i) {
       '战斗预演',
       statEnemy(c) +
         (r.win ? '<p>战后剩余 ' + (s.hp - r.loss) + ' 生命</p>' + actions : '<p>暂时无法取胜</p>') +
-        btn('换姿态', 'stanceMenu()'),
+        '<p>切换姿态查看损血</p>' +
+        [-1, 0, 1]
+          .map((v) => {
+            const b = fight({ ...s, stance: v }, e);
+            return btn(
+              stances[v + 1] + ' ' + (b.hit <= 0 ? '???' : '−' + b.loss),
+              'previewStance(' + i + ',' + v + ')',
+              v === s.stance ? 'active' : '',
+            );
+          })
+          .join(''),
     );
   } else if (c === '$') shop(i);
   else if (c === 'n') {
@@ -445,14 +462,14 @@ function interact(i) {
   } else step(i);
 }
 function walkTo(i) {
-  if (!started || s.ending || modal.open || i < 0 || i >= 121) return;
+  if (!started || s.ending || modal.open || i < 0 || i >= CELLS) return;
   if (leap) {
     leap = false;
     return step(-3, i);
   }
-  const p = G.path(s, i);
+  const p = G.trail(s, i);
   if (!p) {
-    toast('前方有阻挡，请先选择沿途目标');
+    if (G.tile(s, i) !== '#') toast('此处没有相通的路');
     return;
   }
   queue = p.length ? p : [i];
@@ -463,14 +480,15 @@ function tickMove() {
   const i = queue.shift();
   if (!queue.length) interact(i);
   else if ('.<>?'.includes(G.tile(s, i))) step(i, 'pass');
+  else if (db.items[G.tile(s, i)]) step(i);
   else queue = [];
   last = performance.now();
 }
 function cell(ev) {
   const r = board.getBoundingClientRect();
   return (
-    Math.floor(((ev.clientX - r.left) / r.width) * 11) +
-    11 * Math.floor(((ev.clientY - r.top) / r.height) * 11)
+    Math.floor(((ev.clientX - r.left) / r.width) * WIDTH) +
+    WIDTH * Math.floor(((ev.clientY - r.top) / r.height) * WIDTH)
   );
 }
 board.onpointerdown = (ev) => walkTo(cell(ev));
@@ -483,6 +501,10 @@ board.onpointermove = (ev) => {
     ? skinText(e.name) + '　攻 ' + e.a + '　防 ' + e.d
     : db.items[c]?.[0] ||
       {
+        Y: '黄门 · 黄钥 ×1',
+        B: '蓝门 · 蓝钥 ×1',
+        R: '赤门 · 赤钥 ×1',
+        K: '潮箱 · 潮钥 ×1',
         '!': '停钟',
         '?': '潮下入口',
         $: '商店',
@@ -499,7 +521,16 @@ board.onpointerleave = () => {
   hover = -1;
   dirty = true;
 };
-const keys = { w: -11, a: -1, s: 11, d: 1, arrowleft: -1, arrowright: 1, arrowup: -11, arrowdown: 11 };
+const keys = {
+  w: -WIDTH,
+  a: -1,
+  s: WIDTH,
+  d: 1,
+  arrowleft: -1,
+  arrowright: 1,
+  arrowup: -WIDTH,
+  arrowdown: WIDTH,
+};
 window.onkeydown = (ev) => {
   if (!started || ev.repeat || modal.open || ev.ctrlKey || ev.altKey || ev.metaKey || s.ending) return;
   const k = ev.key.toLowerCase();
@@ -555,16 +586,53 @@ function frame(t) {
   }
   requestAnimationFrame(frame);
 }
+function floorSupplies(f) {
+  const remaining = Array.from({ length: CELLS }, (_, i) => G.tile(s, i, f));
+  const unspent = ['a', 'd', 'w', 't', '!', 's', 'k', 'c', 'K', '*', 'q', '$'].filter((k) =>
+    remaining.includes(k),
+  );
+  return unspent
+    .map((k) => {
+      if (k === '$' && [0, 1].every((n) => s.flags['shop' + f + '_' + n])) return '';
+      const quantity = remaining.filter((c) => c === k).length;
+      const label = db.items[k]?.[0] || { '!': '铜钟', q: '隐主', K: '潮箱', $: '可强化' }[k];
+      const sprite = k === '$' ? (stone ? 'vendor' : 'g') : k === 'q' ? 'e' + G.zone(f) + 'q' : k;
+      return (
+        '<span title="' +
+        label +
+        '" aria-label="' +
+        label +
+        '">' +
+        icon(sprite) +
+        (quantity > 1 ? quantity : '') +
+        '</span>'
+      );
+    })
+    .join('');
+}
 function travel() {
   popup(
     '潮汐盘 · 已抵达 ' + s.seen.length + ' 层',
-    '<p>传送至已到达楼层的入口。</p>' +
+    '<p>点楼层返回入口。右侧显示未取的宝物、未停的钟和仍可强化的店铺。</p>' +
       s.seen
         .slice()
         .sort((a, b) => a - b)
-        .map((f) => btn(floor(f) + ' ' + db.maps[f].name, 'doIt(-2,' + f + ')', f === s.f ? 'active' : ''))
+        .map((f) =>
+          btn(
+            '<span>' +
+              floor(f) +
+              ' ' +
+              esc(db.maps[f].name) +
+              '</span><small>' +
+              floorSupplies(f) +
+              '</small>',
+            'doIt(-2,' + f + ')',
+            'destination ' + (f === s.f ? 'active' : ''),
+          ),
+        )
         .join(''),
   );
+  modal.querySelector('.destination.active')?.scrollIntoView({ block: 'nearest' });
 }
 function bag() {
   popup(
@@ -632,8 +700,8 @@ function achievements() {
     s.kills >= 50 ? '扫荡者' : '',
     s.echo === 5 ? '众声合唱' : '',
     s.seen.length === 55 ? '全域测绘' : '',
-    s.ending && s.loss < 6000 ? '惜血如金' : '',
-    s.ending && s.steps < 4500 ? '疾行' : '',
+    s.ending && s.loss < 8000 ? '惜血如金' : '',
+    s.ending && s.steps < 7500 ? '疾行' : '',
     s.ending && !s.debt ? '自由之身' : '',
     s.ending && !s.spent ? '分文未花' : '',
   ].filter(Boolean);
@@ -653,7 +721,7 @@ function achievements() {
 }
 function ending() {
   fx('win');
-  const pts = Math.max(0, 30000 - s.steps * 2 - s.loss + s.echo * 1200 + s.g + 5000 * s.mode);
+  const pts = Math.max(0, 40000 - s.steps * 2 - s.loss + s.echo * 1200 + s.g + 5000 * s.mode);
   let key = 'best' + s.mode,
     best = JSON.parse(read(key) || '{}');
   best = {
@@ -686,7 +754,7 @@ function help() {
   popup(
     '校音师手册',
     (stone
-      ? '<p>点楼层看提示，点剑士切换姿态。彩色数字依次表示黄、蓝、赤、潮钥匙。' +
+      ? '<p>点楼层看提示，点星星切换姿态，卷轴记录击杀数。彩色数字依次表示黄、蓝、赤钥匙，持有潮钥时显示第四项。' +
         icon('book') +
         '图鉴　' +
         icon('fly') +
@@ -704,7 +772,7 @@ function help() {
         icon('log') +
         '日志</p>'
       : '') +
-      '<p>点击或触碰目标自动寻路。长按方向键或 WASD 连走，空格使用脚下楼梯。E 换姿态，B 背包，M 图鉴，F 传送，Z 撤销，Q 快存，L 快读。</p><p>战斗由你先手，每击扣除对方防御。击杀所需次数向上取整，敌人少打一次。生命必须严格大于总损失。特殊规则见图鉴。攻临界为减少一击所需总攻击，防临界为每刀归零所需总防御。</p><p>强攻以 3 防换 3 攻，守势反之。先拿宝石再清敌。每章第三、七层可停钟，第三层还控制本章潮闸。第十层须击败章主。楼梯可以只经过，传送免费。</p><p>在每章第五层归还名牌，或在第二层找潮钥。第六层的潮涡通往隐藏区域。全收集可开启第三结局。</p>' +
+      '<p>点击远处目标自动寻路，优先走空地，沿途可拾取物品。遇门或敌人会先停下。长按方向键或 WASD 连走，空格使用脚下楼梯。E 换姿态，B 背包，M 图鉴，F 传送，Z 撤销，Q 快存，L 快读。</p><p>战斗由你先手，每击扣除对方防御。击杀所需次数向上取整，敌人少打一次。生命必须严格大于总损失。特殊规则见图鉴。攻临界为减少一击所需总攻击，防临界为每刀归零所需总防御。</p><p>强攻以 3 防换 3 攻，守势反之。先拿宝石再清敌。每章第三、七层可停钟，第三层还控制本章潮闸。第十层须击败章主。楼梯可以只经过，传送免费。</p><p>在每章第五层归还名牌，或在第二层找潮钥。第六层的潮涡通往隐藏区域。全收集可开启第三结局。</p>' +
       ['a', 'd', 'w', 't', 'h', 'H', 's', 'k', 'p', 'j', 'c']
         .map((k) => icon(k) + db.items[k][0] + '　')
         .join('') +
@@ -760,6 +828,8 @@ function settings() {
             '\')"></label>',
         )
         .join('') +
+      (started ? btn('撤销', 'closeBox();undo()') + btn('日志', 'logs()') : '') +
+      btn('说明', 'help()') +
       btn(prefs.damage ? '隐藏损血' : '显示损血', 'toggleDamage();settings()') +
       (started ? btn('存档并回标题', "save('自动');title()") : '') +
       btn('完成', 'closeBox()', 'primary'),
@@ -838,13 +908,13 @@ $('upload').onchange = async (ev) => {
     const state = unpack(await f.text());
     resume(state);
     save('自动');
-  } catch {
-    alert('文件无效或已损坏');
+  } catch (err) {
+    alert(err.message.includes('1.2') ? err.message : '文件无效或已损坏');
   }
   ev.target.value = '';
 };
 sheet.onload = async () => {
-  await Promise.all([harbor.decode(), pose.decode(), fieldSheet.decode(), fieldPose.decode()]);
+  await Promise.all([harbor.decode(), pose.decode(), fieldSheet.decode()]);
   setStyle(prefs.theme ?? (prefs.classic ? 'stone' : false));
   title();
   requestAnimationFrame(frame);
