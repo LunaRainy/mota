@@ -18,12 +18,26 @@ try {
   const shot = async (name) => page.screenshot({ path: 'assets/' + name + '.png' });
   await page.goto(pathToFileURL('dist/index.html').href);
   await page.waitForTimeout(320);
+  await page.waitForFunction(() => document.body.classList.contains('stone'));
+  assert.ok(
+    await page.locator('article').evaluate(async (a) => {
+      const bg = getComputedStyle(a).backgroundImage;
+      if (!bg.startsWith('url("data:image/')) return false;
+      const image = new Image();
+      image.src = bg.slice(5, -2);
+      await image.decode();
+      return image.naturalWidth >= 900;
+    }),
+  );
   await shot('title');
   await click('新的旅程');
   await click('经典');
   await click('进入干船坞');
   await page.waitForTimeout(320);
   await shot('game');
+  assert.equal(await page.evaluate(() => stone), true);
+  await click('读档');
+  await click('×');
   const spriteBefore = await page.locator('img.hero').getAttribute('src');
   await click('设置');
   assert.equal(await page.evaluate(() => skinText('寄居蟹 −28 HP  +5 金')), '红史莱姆 −28 HP  +5 金');
@@ -36,6 +50,8 @@ try {
   assert.equal(await page.evaluate(() => classic), false);
   await click('设置');
   await click('经典地牢');
+  assert.notEqual(await page.locator('img.hero').getAttribute('src'), spriteBefore);
+  await click('晴空石塔');
   await click('完成');
   assert.equal(await page.locator('img.hero').getAttribute('src'), spriteBefore);
   await page.keyboard.press('w');

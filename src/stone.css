@@ -1,0 +1,359 @@
+/* Daylight cover and the contiguous masonry frame */
+body.stone {
+  --cobbles: url(PAVING);
+
+  --tileframe: clamp(2px, 0.35vh, 4px);
+  --board: min(calc(73vw - 6px), 88dvh, 704px);
+  --box: calc(var(--board) + var(--tileframe) * 2);
+  --strip: calc(var(--board) * 0.316);
+  background: #000;
+  color: #fff;
+  --dim: #ddd;
+  --gold: #ffe16b;
+  --sea: #9af3d6;
+}
+.stone:before,
+.stone #title:before,
+.stone #play header {
+  display: none;
+}
+.stone #title,
+.stone #play:not([hidden]) {
+  width: 100%;
+  height: 100dvh;
+  min-height: 0;
+  padding: 0;
+  margin: 0;
+  position: relative;
+  align-items: center;
+  justify-content: center;
+  display: flex;
+}
+.stone article {
+  position: relative;
+  background: #91c7e9 url(UPLANDS) center center/cover no-repeat;
+  width: calc(var(--box) + var(--strip));
+  height: var(--box);
+  border: 0;
+  box-shadow: none;
+  outline: none;
+  padding: 0;
+}
+.stone article h1 {
+  font-family: STXingkai, KaiTi, STKaiti, serif;
+  font-weight: 900;
+  color: #10101a;
+  font-size: calc(var(--board) * 0.151);
+  margin: 0;
+  padding: 0 0 0 0.25em;
+  position: absolute;
+  left: 0;
+  width: 100%;
+  top: 11%;
+  letter-spacing: 0.21em;
+  text-shadow: 0 0.02em 0.01em #fff9;
+}
+.stone article p,
+.stone article small {
+  display: none;
+}
+.stone #menu {
+  margin: 0;
+  gap: 0;
+  position: absolute;
+  bottom: 9%;
+  width: 100%;
+  padding: 2.1% 0;
+  background: rgba(0, 0, 0, 0.83);
+  place-items: center;
+}
+.stone #menu button {
+  font:
+    bold calc(var(--board) * 0.046)/1.8 SimSun,
+    serif;
+  letter-spacing: 0.14em;
+  padding: 0.08em 1em;
+  text-indent: 0.14em;
+  background: none;
+  color: white;
+  border: none;
+  text-shadow: 1px 2px #000;
+}
+.stone #menu button:hover,
+.stone #menu button:focus-visible {
+  color: #ff5f48;
+  outline: none;
+}
+.stone main {
+  display: grid;
+  grid-template-columns: var(--strip) var(--box);
+  grid-template-rows: calc(var(--box) * 0.667) auto;
+  width: max-content;
+  gap: 0;
+  background: #000;
+  position: relative;
+}
+.stone #play .field {
+  grid-area: 1/2/3/3;
+  width: var(--box);
+  height: var(--box);
+  outline: 0;
+  box-shadow: none;
+  border: var(--tileframe) solid #fff;
+  padding: 0;
+}
+.stone #board {
+  display: block;
+}
+.stone #play aside {
+  background-color: #464449;
+  background-image: var(--cobbles);
+  background-repeat: repeat;
+  background-size: calc(var(--board) / 11);
+  border: var(--tileframe) solid white;
+  border-right: none;
+  box-shadow: none;
+  outline: none;
+  padding: 0;
+  height: 100%;
+  display: grid;
+  min-width: 0;
+  justify-content: stretch;
+  align-items: stretch;
+  gap: 0;
+  font:
+    bold italic calc(var(--board) * 0.041)/1 Verdana,
+    Arial,
+    sans-serif;
+  color: #fff;
+  text-shadow: 2px 2px #18141c;
+  scrollbar-width: none;
+}
+.stone #play #left {
+  grid-area: 1/1/2/2;
+  grid-template-rows: repeat(8, 1fr);
+  padding: 0.26em 0.25em 0.15em;
+  border-bottom: 0;
+}
+.stone #play #right {
+  grid-area: 2/1/3/2;
+  padding: 0.1em 0.22em 0.28em;
+  grid-template-rows: 3.5fr 1fr;
+}
+.stone #play aside button,
+.stone #play aside button:not(.active):not(:hover) {
+  border: 0;
+  padding: 0;
+  background: none;
+  border-radius: 0;
+  margin: 0;
+  min-width: 0;
+  color: inherit;
+  text-shadow: inherit;
+  font: inherit;
+}
+.stone #play aside button:focus-visible,
+.stone #play aside button:hover {
+  outline: 1px solid #ffdf77;
+  outline-offset: -1px;
+  background-color: #1515166e;
+}
+.stone #play .indicator {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 31% 1fr;
+  justify-items: center;
+  min-height: 0;
+}
+.stone #left .indicator img,
+.stone #left img.hero {
+  height: 1.45em;
+  width: 1.45em;
+  display: block;
+  margin: 0;
+  border: 0;
+  background: none;
+}
+.stone #play .indicator strong {
+  font: inherit;
+}
+.stone #play .stance strong {
+  font:
+    bold 0.88em SimSun,
+    serif;
+  letter-spacing: 0.1em;
+}
+.stone #play .stance strong:after {
+  content: ' ⇄';
+  font-size: 0.75em;
+}
+.stone .keyring {
+  display: flex;
+  justify-content: space-evenly;
+  align-items: center;
+  padding: 0;
+  font-size: 0.84em;
+}
+.stone .keyring span:nth-child(1) {
+  color: #ffcf94;
+}
+.stone .keyring span:nth-child(2) {
+  color: #b9c6ff;
+}
+.stone .keyring span:nth-child(3) {
+  color: #ff9696;
+}
+.stone .keyring span:nth-child(4) {
+  color: #83efc7;
+}
+.stone #right nav {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: repeat(3, 1fr);
+  gap: 0;
+  min-height: 0;
+  align-items: stretch;
+}
+.stone #right button {
+  display: grid;
+  place-items: center;
+}
+.stone #right nav img {
+  margin: 0;
+  width: 1.53em;
+  height: 1.53em;
+}
+.stone #right nav span {
+  display: none;
+}
+.stone #right .rank {
+  align-self: center;
+  text-align: center;
+  font:
+    bold 0.78em 'Microsoft YaHei',
+    sans-serif;
+  color: #ff8b73;
+}
+.stone #right .rank span {
+  margin-left: 0.72em;
+  font-weight: 400;
+  color: white;
+}
+.stone #foot {
+  position: absolute;
+  top: calc(50% + var(--box) * 0.5);
+  text-align: center;
+  color: #ddd;
+  padding: 0.45em;
+  display: block;
+  pointer-events: none;
+}
+.stone #toast:not(:empty) {
+  background: #080808e8;
+  color: white;
+  border: 2px solid #eee;
+  font:
+    bold 1.05em/1.5 'Microsoft YaHei',
+    sans-serif;
+}
+.stone #modal {
+  box-shadow: 0 0 0 2px #111;
+  border: 3px solid white;
+  outline: 0;
+  background-color: #101016;
+  color: white;
+  font-family: 'Microsoft YaHei', sans-serif;
+}
+.stone #modal p,
+.stone #modal small {
+  color: #ddd;
+}
+.stone #modal h2,
+.stone #modal b {
+  font-family: KaiTi, serif;
+}
+.stone #modal button {
+  background: #25252a;
+  border: 1px solid #afaeb6;
+  border-radius: 0;
+}
+.stone #modal button:is(.active, .primary, :hover, :focus-visible) {
+  background: #474346;
+  color: var(--gold);
+  border-color: var(--gold);
+}
+.stone #modal section {
+  border-color: #585860;
+}
+.stone #modal::backdrop {
+  background: #0007;
+}
+@media (max-aspect-ratio: 6/5) {
+  body.stone {
+    --board: min(98vw, 66dvh, 704px);
+    --tileframe: 2px;
+  }
+  .stone article {
+    width: min(100vw, calc(112dvh));
+    height: min(94dvh, calc(120vw));
+    background-position: 14% center;
+  }
+  .stone article h1 {
+    font-size: calc(var(--board) * 0.162);
+    padding-left: 1.08em;
+    letter-spacing: 0.1em;
+    top: 14%;
+  }
+  .stone #menu button {
+    font-size: calc(var(--board) * 0.06);
+  }
+  .stone main {
+    grid-template-columns: var(--box);
+    grid-template-rows: auto var(--box) auto;
+  }
+  .stone #play aside {
+    font-size: calc(var(--board) * 0.043);
+    border-right: var(--tileframe) solid #fff;
+  }
+  .stone #play #left {
+    grid-area: 1/1/2/2;
+    grid-template-columns: repeat(3, 1fr);
+    grid-template-rows: repeat(3, 1.84em);
+    padding: 0.27em 0.3em;
+  }
+  .stone #left .keyring {
+    grid-column: 2/4;
+    font-size: 1em;
+  }
+  .stone #play .field {
+    grid-area: 2/1/3/2;
+  }
+  .stone #play #right {
+    grid-area: 3/1/4/2;
+    border-top: 0;
+    height: auto;
+    padding: 0.25em 0.25em 0.4em;
+    grid-template-rows: 1fr auto;
+    gap: 0.3em;
+  }
+  .stone #right nav {
+    grid-template-columns: repeat(9, 1fr);
+    grid-template-rows: 1fr;
+  }
+  .stone #right nav span {
+    display: block;
+    font:
+      normal 0.69em/1.4 'Microsoft YaHei',
+      sans-serif;
+  }
+  .stone #right nav img {
+    width: 1.8em;
+    height: 1.8em;
+  }
+  .stone #foot {
+    display: none;
+  }
+  .stone #play #right .rank {
+    font-size: 0.8em;
+  }
+}

@@ -8,6 +8,10 @@
 4. src/ui.js 管理键鼠、触控、确认、快照、菜单及存档。src/render.js 根据状态、时钟和图集绘制 704 像素画布。src/sound.js 按用户交互初始化 Web Audio。
 5. tools/build.mjs 用 Node 内置 stripTypeScriptTypes 处理 TS，去掉本项目的单行模块引用后合并。两个入口各自内联 JSON、PNG、样式与脚本。浏览器部署不需要读取本地模块，正式入口不含编辑器和求解器。
 
+### 画风
+
+src/stone.js 和 src/stone.css 提供默认画风的紧凑面板和响应式布局。src/render.js 选择当前图集，根据已有敌人编号选择待机帧。assets/stone.json 继承 atlas.json 坐标并追加工具、商人、外墙等专用符号。制图室内嵌地图素材，标题画只打包到游戏页。切换画风会清空图标缓存并重绘，角色数据和战斗记录保持不变。
+
 ## 数据表与扩展
 
 |符号|意义|

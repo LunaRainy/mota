@@ -3,7 +3,12 @@ const sheet = new Image(),
 const $ = (id) => document.getElementById(id);
 const harbor = new Image(),
   pose = new Image();
-let classic = true;
+let classic = true,
+  stone = true;
+const fieldSheet = new Image(),
+  fieldPose = new Image();
+fieldSheet.src = stoneURL;
+fieldPose.src = stoneMotionURL;
 harbor.src = harborURL;
 pose.src = poseURL;
 sheet.src = atlasURL;
@@ -15,13 +20,23 @@ function skinText(text) {
   return labels.has(name) ? labels.get(name) + text.slice(name.length) : text;
 }
 function setStyle(value) {
-  classic = value;
+  stone = value === 'stone';
+  classic = stone || value === true;
+  document.body.classList.toggle('stone', stone);
   document.body.classList.toggle('classic', classic);
   for (const key of Object.keys(icons)) delete icons[key];
 }
 function sprite(ctx, k, x, y, size = 64, h = size, alternate = false) {
   const [sx, sy] = coords[k];
-  const layer = classic ? (alternate && pose.naturalWidth ? pose : sheet) : harbor;
+  const layer = stone
+    ? alternate
+      ? fieldPose
+      : fieldSheet
+    : classic
+      ? alternate && pose.naturalWidth
+        ? pose
+        : sheet
+      : harbor;
   ctx.drawImage(layer, sx, sy, 32, 32, x, y, size, h);
 }
 function icon(k, css = 'icon') {
@@ -46,7 +61,8 @@ function paint(canvas, G, s, time = 0, show = true, hero = 0, walk = 0, hover = 
       e = G.enemy(s, t),
       n = (i * 13 + s.f * 7 + Math.floor(i / 11) * 3) % 8;
     if (t === '#' || t === '%') {
-      sprite(g, 'wall' + z + (t === '%' ? 7 : n % 7), x, y);
+      const rim = i < 11 || i >= 110 || i % 11 === 0 || i % 11 === 10;
+      sprite(g, stone && rim ? 'rim' : 'wall' + z + (t === '%' ? 7 : n % 7), x, y);
       if (!classic && [22, 32, 88, 98].includes(i)) {
         g.fillStyle = '#201726';
         g.fillRect(x + 25, y + 33, 14, 19);
@@ -69,9 +85,14 @@ function paint(canvas, G, s, time = 0, show = true, hero = 0, walk = 0, hover = 
         g.fillRect(x + ((i * 37 + a * 17 + tick * 4) % 48), y + 12 + a * 18, 11, 2);
     }
     if (t !== '.') {
-      const k = e ? 'e' + z + t : t === 'n' ? 'n' + G.npc(s.f) : t === '$' ? '*' : t;
+      const k = e ? 'e' + z + t : t === 'n' ? 'n' + G.npc(s.f) : t === '$' ? (stone ? 'vendor' : '*') : t;
       const bob = e || t === 'n' || t === '?' ? 2 * ((tick + i) % 2) : 0;
-      if (e || t === 'n') {
+      if (stone && (e || t === 'n' || t === '$')) {
+        g.fillStyle = '#12102166';
+        g.beginPath();
+        g.ellipse(x + 32, y + 54, 23, 6, 0, 0, Math.PI * 2);
+        g.fill();
+      } else if (e || t === 'n') {
         g.fillStyle = '#0c1020a8';
         g.fillRect(x + 11, y + 48, 42, 8);
       }
@@ -82,22 +103,23 @@ function paint(canvas, G, s, time = 0, show = true, hero = 0, walk = 0, hover = 
         sprite(g, k, -32, -32);
         g.restore();
       } else if (classic && e) {
-        const extent = show ? 56 : 64;
+        const extent = show && !stone ? 56 : 64;
         sprite(g, k, x + (64 - extent) / 2, y - bob, extent, extent, !!bob);
       } else sprite(g, k, x, y - bob - (e && show ? 5 : 0), 64, 64 + bob);
-      if (t === '$') {
+      if (t === '$' && !stone) {
         sprite(g, 'g', x + 24, y - 5, 40);
       }
       if (e && show) {
         let r = fight(s, e);
-        g.font = 'bold 18px Consolas,monospace';
-        g.textAlign = 'center';
+        g.font = stone ? 'bold 18px Verdana,sans-serif' : 'bold 18px Consolas,monospace';
+        g.textAlign = stone ? 'left' : 'center';
         g.lineWidth = 5;
         const txt = r.hit <= 0 ? '×' : String(r.loss);
         g.strokeStyle = '#0a0d1a';
         g.fillStyle = r.loss === 0 ? '#8affc2' : r.win ? '#ffe3a4' : '#ff887a';
-        g.strokeText(txt, x + 32, y + 60);
-        g.fillText(txt, x + 32, y + 60);
+        if (stone) g.fillStyle = !r.win ? '#ff6868' : !r.loss ? '#7cff70' : '#ffed53';
+        g.strokeText(txt, x + (stone ? 3 : 32), y + 60, 58);
+        g.fillText(txt, x + (stone ? 3 : 32), y + 60, 58);
       }
     }
     if (hover === i) {
@@ -109,11 +131,15 @@ function paint(canvas, G, s, time = 0, show = true, hero = 0, walk = 0, hover = 
   if (hero >= 0) {
     const x = (s.pos % 11) * 64,
       y = Math.floor(s.pos / 11) * 64;
-    g.fillStyle = '#f1be5533';
-    g.fillRect(x, y, 64, 64);
-    g.strokeStyle = '#f6c682';
-    g.lineWidth = 2;
-    g.strokeRect(x + 2, y + 2, 60, 60);
+    if (stone) {
+      sprite(g, 'floor' + z + '0', x, y);
+    } else {
+      g.fillStyle = '#f1be5533';
+      g.fillRect(x, y, 64, 64);
+      g.strokeStyle = '#f6c682';
+      g.lineWidth = 2;
+      g.strokeRect(x + 2, y + 2, 60, 60);
+    }
     sprite(g, 'hero' + hero + walk, x, y - (classic ? 0 : 4));
   }
   if (flash && time < flash.until) {

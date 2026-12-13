@@ -4,15 +4,19 @@
 
 ![干船坞实机画面](assets/game.png)
 
-## 1.1 画风
+## 1.2 晴空石塔
 
-默认使用「经典地牢」原创图集，包含灰砖、暗石地面、披风剑士、彩色史莱姆、骷髅、法师等，兼容 1.0 存档。标题页的「声音与设置」和游戏内的「设置」可以切换到「夜港」。图鉴和日志会随之变化，攻略和原始回放以夜港名称为准。
+默认「晴空石塔」使用独立绘制的 32 像素图集和钟塔草坡封面。桌面上，点击楼层查看本层提示，点击剑士切换姿态。彩色数字依次为黄、蓝、赤、潮钥匙数量。下方工具从左到右依次为图鉴、传送、背包，存档、读档、设置，撤销、日志、说明。竖屏会把这些工具移到地图下方。
+
+标题页「声音与设置」或游戏内齿轮可切换「晴空石塔」「经典地牢」「夜港」。保留已选择的夜港偏好。游戏规则不随画风变化。攻略和原始回放使用夜港名称，兼容 1.0 和 1.1 存档。
+
+[第 40 层](assets/chapter4.png) · [手机竖屏](assets/phone.png) · [怪物图鉴](assets/book.png)
 
 ## 开始游戏
 
 下载仓库并解压，双击 [dist/index.html](dist/index.html)。网页已包含图集、地图、声音和游戏代码，在 Edge 或 Chrome 中无需服务器即可离线游玩。GitHub 文件预览页只显示源码。
 
-Windows 也可单独下载 [Tidebell.exe](dist/Tidebell.exe)。这个未签名的 .NET Framework 启动器会把内嵌网页释放到本机 LocalAppData 下的 Tidebell/1.1 目录，并调用默认浏览器。可以只使用 HTML 版。
+Windows 也可单独下载 [Tidebell.exe](dist/Tidebell.exe)。这个未签名的 .NET Framework 启动器会把内嵌网页释放到本机 LocalAppData 下的 Tidebell/1.2 目录，并调用默认浏览器。可以只使用 HTML 版。
 
 存档属于当前浏览器和本地文件所在位置。换电脑、移动网页、更换启动方式、清除浏览器数据前，请先在「存档」中导出 JSON。自动档和两个决策备份之外，还有 10 个手动档和快存档。
 
@@ -48,8 +52,8 @@ npm run replay
 npm run report
 ```
 
-图形回归另需本机 Edge 与 Playwright Core。首次准备测试环境时运行 npm ci，再运行 npm run ui。可通过 BROWSER 环境变量选择其他已安装的 Chromium 通道。资产已提交，需要重新绘图时使用 Python 3、Pillow ，依次执行 python tools/art.py 和 python tools/classic.py。
+图形回归另需本机 Edge 与 Playwright Core。首次准备测试环境时运行 npm ci，再运行 npm run ui。可通过 BROWSER 环境变量选择其他已安装的 Chromium 通道。资产已提交，需要重新绘图时使用 Python 3 和 Pillow，依次执行 python tools/art.py、python tools/classic.py、python tools/stone.py。封面 assets/uplands.png 为独立静态文件。
 
 Windows 下可在构建网页后用 PowerShell 运行 ./tools/windows.ps1 编译启动器并校验资源。编译依赖系统 .NET Framework 4.x 的 csc.exe。
 
-![夜港标题画面](assets/title.png)
+![晴空石塔标题画面](assets/title.png)

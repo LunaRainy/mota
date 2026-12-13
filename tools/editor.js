@@ -322,7 +322,8 @@ $('floor').onchange = (e) => {
 };
 $('category').onchange = fields;
 $('id').onchange = edit;
-sheet.onload = () => {
+sheet.onload = async () => {
+  await Promise.all([fieldSheet.decode(), fieldPose.decode()]);
   select('category', categories);
   refresh();
   choose('#');

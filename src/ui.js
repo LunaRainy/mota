@@ -144,6 +144,7 @@ function update() {
   const { a, d } = power(s),
     m = db.maps[s.f];
   $('head').textContent = modes[s.mode] + '　 ·　 ' + floor(s.f) + '　' + m.name;
+  if (stone) return stoneHud(m, a, d);
   $('left').innerHTML =
     '<div class="row hide">' +
     icon('hero00', 'hero') +
@@ -494,6 +495,7 @@ board.onpointermove = (ev) => {
       '';
 };
 board.onpointerleave = () => {
+  if (stone) $('detail').textContent = '';
   hover = -1;
   dirty = true;
 };
@@ -617,6 +619,8 @@ function logs() {
   popup(
     '航行记录',
     '<p>' +
+      db.maps[s.f].name +
+      ' · ' +
       db.maps[s.f].hint +
       '</p>' +
       achievements() +
@@ -681,7 +685,26 @@ function ending() {
 function help() {
   popup(
     '校音师手册',
-    '<p>点击或触碰目标自动寻路。长按方向键或 WASD 连走，空格使用脚下楼梯。E 换姿态，B 背包，M 图鉴，F 传送，Z 撤销，Q 快存，L 快读。</p><p>战斗由你先手，每击扣除对方防御。击杀所需次数向上取整，敌人少打一次。生命必须严格大于总损失。特殊规则见图鉴。攻临界为减少一击所需总攻击，防临界为每刀归零所需总防御。</p><p>强攻以 3 防换 3 攻，守势反之。先拿宝石再清敌。每章第三、七层可停钟，第三层还控制本章潮闸。第十层须击败章主。楼梯可以只经过，传送免费。</p><p>在每章第五层归还名牌，或在第二层找潮钥。第六层的潮涡通往隐藏区域。全收集可开启第三结局。</p>' +
+    (stone
+      ? '<p>点楼层看提示，点剑士切换姿态。彩色数字依次表示黄、蓝、赤、潮钥匙。' +
+        icon('book') +
+        '图鉴　' +
+        icon('fly') +
+        '传送　' +
+        icon('bag') +
+        '背包　' +
+        icon('save') +
+        '存档　' +
+        icon('load') +
+        '读档　' +
+        icon('gear') +
+        '设置　' +
+        icon('undo') +
+        '撤销　' +
+        icon('log') +
+        '日志</p>'
+      : '') +
+      '<p>点击或触碰目标自动寻路。长按方向键或 WASD 连走，空格使用脚下楼梯。E 换姿态，B 背包，M 图鉴，F 传送，Z 撤销，Q 快存，L 快读。</p><p>战斗由你先手，每击扣除对方防御。击杀所需次数向上取整，敌人少打一次。生命必须严格大于总损失。特殊规则见图鉴。攻临界为减少一击所需总攻击，防临界为每刀归零所需总防御。</p><p>强攻以 3 防换 3 攻，守势反之。先拿宝石再清敌。每章第三、七层可停钟，第三层还控制本章潮闸。第十层须击败章主。楼梯可以只经过，传送免费。</p><p>在每章第五层归还名牌，或在第二层找潮钥。第六层的潮涡通往隐藏区域。全收集可开启第三结局。</p>' +
       ['a', 'd', 'w', 't', 'h', 'H', 's', 'k', 'p', 'j', 'c']
         .map((k) => icon(k) + db.items[k][0] + '　')
         .join('') +
@@ -691,7 +714,7 @@ function help() {
       icon('?') +
       '潮涡　' +
       icon('*') +
-      '密匣（带金币为商店）</p>',
+      (stone ? '密匣　' + icon('vendor') + '商人</p>' : '密匣（带金币为商店）</p>'),
   );
 }
 function toggleDamage() {
@@ -700,7 +723,7 @@ function toggleDamage() {
   dirty = true;
 }
 function switchStyle(value) {
-  prefs.classic = value;
+  prefs.theme = value;
   write('prefs', JSON.stringify(prefs));
   setStyle(value);
   if (started) update();
@@ -710,7 +733,8 @@ function settings() {
   popup(
     '设置',
     '<section>画风　' +
-      btn('经典地牢', 'switchStyle(true)', classic ? 'active' : '') +
+      btn('晴空石塔', "switchStyle('stone')", stone ? 'active' : '') +
+      btn('经典地牢', 'switchStyle(true)', classic && !stone ? 'active' : '') +
       btn('夜港', 'switchStyle(false)', classic ? '' : 'active') +
       '</section>' +
       [
@@ -746,9 +770,9 @@ function changePref(el, k) {
   el.previousElementSibling.value = el.value;
   write('prefs', JSON.stringify(prefs));
 }
-function slots() {
+function slots(readOnly = false) {
   popup(
-    '航海档案',
+    readOnly ? '读取存档' : '航海档案',
     btn('导入文件', "$('upload').click()") +
       (started ? btn('导出当前', 'downloadSave()') : '') +
       [
@@ -784,7 +808,7 @@ function slots() {
             '<section><b>' +
             k +
             '</b>　' +
-            (started && (j === 3 || j >= 5) ? btn('保存', "manual('" + k + "')") : '') +
+            (started && !readOnly && (j === 3 || j >= 5) ? btn('保存', "manual('" + k + "')") : '') +
             (state ? btn('读取', "restore('" + k + "')") : '') +
             '<br><small>' +
             desc +
@@ -820,8 +844,8 @@ $('upload').onchange = async (ev) => {
   ev.target.value = '';
 };
 sheet.onload = async () => {
-  await Promise.all([harbor.decode(), pose.decode()]);
-  setStyle(prefs.classic);
+  await Promise.all([harbor.decode(), pose.decode(), fieldSheet.decode(), fieldPose.decode()]);
+  setStyle(prefs.theme ?? (prefs.classic ? 'stone' : false));
   title();
   requestAnimationFrame(frame);
 };
